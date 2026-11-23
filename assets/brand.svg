@@ -1,37 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="jasonyzk 品牌标识">
-  <title>jasonyzk · 戴眼镜的小猫</title>
-  <defs>
-    <radialGradient id="bg" cx="42%" cy="32%" r="78%">
-      <stop offset="0" stop-color="#7b6cf0"/>
-      <stop offset="1" stop-color="#4438ca"/>
-    </radialGradient>
-  </defs>
-  <!-- 品牌紫圆角方糖 -->
-  <rect x="3" y="3" width="94" height="94" rx="28" fill="url(#bg)"/>
-  <!-- 圆润猫耳 + 粉色内耳 -->
-  <path d="M24 37 C20 27 19 16 24 15 C29 14 35 21 38 26 Z" fill="#F6EEE2"/>
-  <path d="M76 37 C80 27 81 16 76 15 C71 14 65 21 62 26 Z" fill="#F6EEE2"/>
-  <path d="M26 31 C24 25 24 20 26 20 C29 20 32 24 34 27 Z" fill="#EBA9AE"/>
-  <path d="M74 31 C76 25 76 20 74 20 C71 20 68 24 66 27 Z" fill="#EBA9AE"/>
-  <!-- 奶油色圆脸 -->
-  <ellipse cx="50" cy="57" rx="33" ry="30" fill="#F8F1E6"/>
-  <!-- 紫色大眼 + 高光 -->
-  <ellipse cx="36" cy="55" rx="7.5" ry="8.5" fill="#3D2F80"/>
-  <ellipse cx="64" cy="55" rx="7.5" ry="8.5" fill="#3D2F80"/>
-  <circle cx="38.6" cy="51.8" r="2.8" fill="#FFFFFF"/>
-  <circle cx="66.6" cy="51.8" r="2.8" fill="#FFFFFF"/>
-  <circle cx="33.6" cy="58.4" r="1.4" fill="#FFFFFF" opacity=".72"/>
-  <circle cx="61.6" cy="58.4" r="1.4" fill="#FFFFFF" opacity=".72"/>
-  <!-- 黑框圆角眼镜（识别点） -->
-  <g fill="none" stroke="#1B1B20" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="22.5" y="45" width="26.5" height="21" rx="8"/>
-    <rect x="51" y="45" width="26.5" height="21" rx="8"/>
-    <path d="M49 51 Q50 49.4 51 51"/>
-    <path d="M22.5 49.5 L17.5 47.5"/>
-    <path d="M77.5 49.5 L82.5 47.5"/>
-  </g>
-  <!-- 粉色小鼻子 + 嘴 -->
-  <path d="M47.2 67 Q50 64 52.8 67 Q50 70.4 47.2 67 Z" fill="#E7A49C"/>
-  <path d="M50 70 V72 M50 72 Q47 75 44 72.6 M50 72 Q53 75 56 72.6"
-        fill="none" stroke="#C8978E" stroke-width="1.4" stroke-linecap="round"/>
+  <title>jasonyzk</title>
+  <rect x="8" y="8" width="84" height="84" rx="26" fill="#4438ca"/>
+  <rect x="30" y="27" width="38" height="11" rx="5.5" fill="#ffffff"/>
+  <path d="M58 33 V60 A13 13 0 0 1 32 60" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
+  <circle cx="70" cy="21" r="4.6" fill="#8b7bff"/>
 </svg>

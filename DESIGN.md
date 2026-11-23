@@ -180,22 +180,21 @@ components:
 - 项目卡图标色走 `--ic-blue/purple/green/amber/rose`（theme.css 深浅各一套），
   由 design.css 的 `.ic-*` 赋给 `color`，图标 `fill:currentColor` 继承
 
-**强制收口（design.css 第 11 节）**：主题开关、账号、关于、recorder logo 等是各页
-自写的内联 SVG，theme.css 的 `.ttoggle svg{fill:none;stroke:...}` 特异性更高，
-单靠精灵源换不到它们。第 11 节用 `!important` 统一：顶栏功能图标一律
-**实心 `currentColor` + 无描边**，尺寸 20px（窄屏 18px）；太阳=中心圆+8 圆角光芒、
-月亮=闭合实心月牙（源头在 theme.js）。新增功能图标若用内联 SVG，必须走这套收口，
-或直接用精灵 `<use>`。**教学页内容里的 emoji（🐢 ⚡ 🏆）是表达性符号，保留不动。**
+**强制收口（design.css 第 11 节）**：顶栏三个按钮同尺寸 40px（窄屏 38）、圆角 16px，
+图标统一 20px（窄屏 18px）。分两组，**不要合并**：
+- 账号 `.atbtn` / 奶龙 `.nl-toggle`：实心 `currentColor` + 无描边（精灵语言）
+- 主题开关 `.ttoggle`：**经典描边** `fill:none;stroke:currentColor;stroke-width:2`，
+  太阳=圆+8 根圆角光芒，月亮=闭合月牙轮廓（源头在 theme.js）。
+  2026-11-23 用户明确要求「深浅色变化图标恢复」——故从实心组拆出，勿再改回实心。
+新增功能图标若用内联 SVG，走对应分组的收口。**教学页 emoji（🐢 ⚡ 🏆）保留不动。**
 
-**品牌标识**（2026-11 重绘）：统一为「戴黑框眼镜的奶油色小猫」，紫色圆角方糖底。
-- `assets/brand.svg`：矢量版（扁平，浏览器标签 favicon 用，小尺寸清晰）
-- `assets/icons/favicon-{16,32,48,64,180,256}.png` + `favicon.ico`：3D 潮玩位图版
-  （apple-touch / og:image / 浏览器兜底），源图去水印后居中裁剪生成
-- `assets/app_icon.png`、`assets/icons/pet.png`、`pet/assets/app_icon.png`：桌面宠物与社交分享用 256 版
-- `assets/app_icon_round.png`、`pet/assets/app_icon_round.png`：512 版
-所有页面 `<link rel="icon">` 用绝对路径 `/assets/brand.svg` 与 `/favicon.ico`，
-`<link rel="apple-touch-icon">` 与 og:image 用 `/assets/icons/pet.png`（pet 页用 `/pet/assets/app_icon.png`）。
-识别点：黑框眼镜 + 紫眼 + 奶油猫脸，矢量与位图两版风格同源。
+**品牌标识（双标并行，2026-11-23 定稿）**：主站与桌面宠物用**不同**图标，勿再统一成一个。
+- **主站 = 大写 J 标**：`assets/brand.svg`（矢量 favicon，紫圆角方糖 + 白色 J + 小紫点）、
+  `favicon.ico` 与 `assets/icons/favicon-{16,32,48,64,180,256}.png` + `assets/icons/favicon.ico`（位图版）。
+  所有页面 `<link rel="icon">` 用绝对路径 `/assets/brand.svg` 与 `/favicon.ico`。
+- **桌面宠物 = 戴黑框眼镜的奶油色小猫**：`assets/app_icon.png`、`assets/app_icon_round.png`、
+  `pet/assets/app_icon.png`、`pet/assets/app_icon_round.png`（256/512 两档，3D 潮玩质感）。
+  `<link rel="apple-touch-icon">` 与 og:image 用 `/assets/icons/pet.png`（pet 页用 `/pet/assets/app_icon.png`）。
 
 自包含脚本（如 `about.js`）不引外部精灵，内嵌实心 path 保持零文件依赖。
 
@@ -208,7 +207,7 @@ components:
 3. 卡片用 `.card`，按钮用 `.btn`，标签用 `.tag`/`.pill`，颜色取语义变量
 4. 组件只需 `border-radius: var(--r-card|box|in|pill)` 四选一
 5. 图标用 `<svg class="ico"><use href="/assets/icons.svg#i-xxx">`，新增图标先往精灵加 `<symbol>`；
-   favicon 沿用 `/assets/brand.svg`（戴眼镜小猫），不要另做新标识
+   favicon 沿用 `/assets/brand.svg`（大写 J），桌面宠物图标另用小猫系列，不要混用
 
 提示词示例：
 > 按 DESIGN.md 新增一个项目展示页，用 `.card` 卡片网格、`.btn` 主按钮、语义色变量，

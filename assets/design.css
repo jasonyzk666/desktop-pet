@@ -312,17 +312,30 @@ a.gx,b.gx,button.gx{
    本节用 !important 收口：全站功能图标一律实心 currentColor。
    注：教学页内容里的 emoji（🐢 ⚡ 🏆 等）是表达性符号，保留不动。
    =========================================================== */
-/* 11a. 顶栏图标：三个按钮的 SVG 一律实心、同尺寸 20px（窄屏 18px）
-   奶龙开关已从 PNG 换成精灵 SVG，纳入同一条规则。 */
-.ttoggle svg,.atbtn svg,.nl-toggle svg{
+/* 11a. 顶栏图标：三钮同尺寸 20px（窄屏 18px）
+   - 账号 / 奶龙：实心 currentColor（精灵语言）
+   - 主题开关：恢复经典描边风格（太阳=圆+8 光芒，月亮=月牙轮廓），
+     用户明确要求「深浅色变化图标恢复」——故从实心组拆出，走描边。
+     线宽统一 2，圆头圆角，与 theme.css 原样式一致。 */
+.atbtn svg,.nl-toggle svg{
   width:20px !important;height:20px !important;
   fill:currentColor !important;
   stroke:none !important;
   stroke-width:0 !important;
   display:block !important;
 }
+.ttoggle svg{
+  width:20px !important;height:20px !important;
+  fill:none !important;
+  stroke:currentColor !important;
+  stroke-width:2 !important;
+  stroke-linecap:round !important;
+  stroke-linejoin:round !important;
+  display:block !important;
+}
 @media(max-width:560px){
-  .ttoggle svg,.atbtn svg,.nl-toggle svg{width:18px !important;height:18px !important}
+  .atbtn svg,.nl-toggle svg{width:18px !important;height:18px !important}
+  .ttoggle svg{width:18px !important;height:18px !important}
 }
 /* 11b. recorder logo：深色下原是描边空心，统一为实心反色摄像机 */
 .logo svg{fill:var(--bg) !important;stroke:none !important}
