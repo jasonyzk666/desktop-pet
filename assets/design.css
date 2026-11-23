@@ -331,7 +331,8 @@ a.gx,b.gx,button.gx{
   stroke-width:2 !important;
   stroke-linecap:round !important;
   stroke-linejoin:round !important;
-  display:block !important;
+  /* 不设 display：必须让 theme.css 的 .i-moon/.i-sun 互斥显隐规则生效
+     （浅色显太阳、深色显月亮）。曾加 display:block!important 导致两个同时显示。 */
 }
 @media(max-width:560px){
   .atbtn svg,.nl-toggle svg{width:18px !important;height:18px !important}
