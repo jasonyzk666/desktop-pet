@@ -147,10 +147,8 @@
     b.type = 'button';
     b.className = 'nl-toggle';
     b.setAttribute('aria-label', '奶龙入侵主题开关');
-    var img = document.createElement('img');
-    img.src = BASE + '2d-07.png';
-    img.alt = '';
-    b.appendChild(img);
+    /* 与顶栏其他图标同一套精灵：实心 SVG，currentColor 跟随主题 */
+    b.innerHTML = '<svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#i-nailong"></use></svg>';
     b.addEventListener('click', function(){ toggle(); });
     return b;
   }

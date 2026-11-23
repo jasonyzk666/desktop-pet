@@ -173,6 +173,9 @@ html[data-theme="dark"] .ic-amber{color:#f0b649}
 html[data-theme="dark"] .ic-rose{color:#ff7a9c}
 /* 项目卡的 SVG 走实心：覆盖旧的描边线性规则 */
 .card .ic .ico{width:40px;height:40px;fill:currentColor;stroke:none}
+@media(max-width:640px){
+  .card .ic .ico{width:32px;height:32px}
+}
 
 /* ===========================================================
    9. 全站隐藏滚动条（滚动功能保留）
@@ -257,23 +260,34 @@ a.gx,b.gx,button.gx{
 }
 .btn[disabled],.link-btn[disabled],.dl-item.disabled{opacity:.5;cursor:not-allowed}
 
-/* 10e. 顶栏图标按钮：尺寸/边框/底色统一（保留圆形，仅作图标按钮） */
+/* 10e. 顶栏图标按钮：三个按钮完全同尺寸/同形状/同配色
+   改前：账号40px圆 / 主题44px圆 / 奶龙44px圆+28px PNG → 肉眼可见的不统一。
+   改后：统一 40px 圆角方形（--r-box=16px），图标统一 20px 实心精灵。 */
 .atbtn,.ttoggle,.nl-toggle{
   width:40px !important;height:40px !important;min-width:40px !important;
-  border-radius:50% !important;
+  border-radius:var(--r-box) !important;
   border:1px solid var(--line) !important;
   background:var(--surface) !important;                    /* 老浏览器兜底 */
   background:color-mix(in srgb, var(--surface) 82%, transparent) !important;
   color:var(--tx2) !important;
   box-sizing:border-box !important;
+  padding:0 !important;
   font-size:15px !important;font-weight:600 !important;
+}
+@supports (corner-shape: squircle){
+  .atbtn,.ttoggle,.nl-toggle{corner-shape:squircle !important}
 }
 .atbtn:hover,.ttoggle:hover:not(:disabled),.nl-toggle:hover{
   border-color:var(--accent) !important;color:var(--accent) !important;
 }
-/* 窄屏同步收口（覆盖 about.js 注入的 30px 规则） */
+/* 命中区伪元素跟随新形状（原为圆形 50%） */
+.atbtn::after,.ttoggle::after,.nl-toggle::after{
+  border-radius:var(--r-box) !important;
+}
+/* 窄屏同步收口（覆盖 about.js / theme.css 的 30~34px 规则） */
 @media(max-width:560px){
   .atbtn,.ttoggle,.nl-toggle{width:38px !important;height:38px !important;min-width:38px !important}
+  .atbtn::after,.ttoggle::after,.nl-toggle::after{width:44px !important;height:44px !important}
 }
 
 /* 10f. 带描边的胶囊"操作链接"→ 圆角矩形按钮（404 返回/反馈等）
@@ -298,15 +312,17 @@ a.gx,b.gx,button.gx{
    本节用 !important 收口：全站功能图标一律实心 currentColor。
    注：教学页内容里的 emoji（🐢 ⚡ 🏆 等）是表达性符号，保留不动。
    =========================================================== */
-/* 11a. 顶栏图标：描边一律转实心，尺寸与 40px 圆钮协调（17→20px） */
-.ttoggle svg,.atbtn svg{
+/* 11a. 顶栏图标：三个按钮的 SVG 一律实心、同尺寸 20px（窄屏 18px）
+   奶龙开关已从 PNG 换成精灵 SVG，纳入同一条规则。 */
+.ttoggle svg,.atbtn svg,.nl-toggle svg{
+  width:20px !important;height:20px !important;
   fill:currentColor !important;
   stroke:none !important;
   stroke-width:0 !important;
-  width:20px !important;height:20px !important;
+  display:block !important;
 }
 @media(max-width:560px){
-  .ttoggle svg,.atbtn svg{width:18px !important;height:18px !important}
+  .ttoggle svg,.atbtn svg,.nl-toggle svg{width:18px !important;height:18px !important}
 }
 /* 11b. recorder logo：深色下原是描边空心，统一为实心反色摄像机 */
 .logo svg{fill:var(--bg) !important;stroke:none !important}

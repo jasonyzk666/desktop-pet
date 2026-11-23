@@ -49,14 +49,33 @@ a{color:inherit;text-decoration:none}
 #p-week{min-width:88px}
 #p-date{min-width:104px}
 .hero-main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 6vw}
-.hero h1{font-size:clamp(50px,8vw,92px);font-weight:700;line-height:1.28;letter-spacing:1px}
-.hero h2{font-size:clamp(42px,6.8vw,78px);font-weight:700;line-height:1.28;margin-top:12px}
+/* 首屏视觉层次：眉标 → 问候 → 主标 → 副说明，逐级降号，留白不空旷 */
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:10px;align-self:flex-start;
+  font-size:12px;font-weight:700;letter-spacing:2.4px;color:var(--accent);
+  text-transform:uppercase;margin-bottom:24px;
+}
+.hero-eyebrow::before{
+  content:"";width:22px;height:2px;border-radius:2px;background:var(--accent);
+}
+.hero h1{font-size:clamp(46px,6.4vw,76px);font-weight:700;line-height:1.22;letter-spacing:.5px}
+.hero h2{font-size:clamp(34px,5vw,60px);font-weight:700;line-height:1.26;margin-top:10px}
+.hero h2 em{font-style:normal;color:var(--accent)}
+.hero-sub{
+  margin-top:22px;font-size:clamp(14px,1.5vw,17px);font-weight:400;
+  line-height:1.8;color:var(--tx2);max-width:34em;
+}
 
 .down{
-  align-self:center;display:flex;flex-direction:column;align-items:center;gap:6px;
-  margin-bottom:8px;cursor:pointer;border:none;background:none;color:var(--accent);
+  align-self:center;display:inline-flex;flex-direction:row;align-items:center;gap:10px;
+  margin-bottom:8px;cursor:pointer;color:var(--accent);
+  border:1px solid var(--line);border-radius:999px;
+  background:color-mix(in srgb, var(--surface) 82%, transparent);
+  padding:10px 22px;box-shadow:0 2px 10px rgba(0,0,0,.05);
+  transition:transform .18s,border-color .18s;
 }
-.down svg{width:22px;height:30px;fill:currentColor;stroke:none}
+.down:hover{border-color:var(--accent);transform:translateY(2px)}
+.down svg{width:18px;height:18px;fill:currentColor;stroke:none}
 .hero{cursor:grab}
 body.dragging,body.dragging *{cursor:grabbing !important;user-select:none}
 .down{user-select:none}
@@ -93,8 +112,8 @@ body.dragging,body.dragging *{cursor:grabbing !important;user-select:none}
   width:76px;height:76px;margin:0 auto 20px;border-radius:19px;
   display:flex;align-items:center;justify-content:center;
 }
-.card .ic img{width:58px;height:58px;object-fit:contain;border-radius:13px}
-.card .ic svg{width:38px;height:38px;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.card .ic img{width:40px;height:40px;object-fit:contain;border-radius:var(--r-in)}
+.card .ic svg{width:40px;height:40px;fill:currentColor;stroke:none}
 .card h3{font-size:19px;font-weight:700;margin-bottom:10px}
 .card p{font-size:14px;line-height:1.8;color:var(--tx2);padding:0 4px;max-width:24em;margin:0 auto}
 .ic-blue{background:var(--ic-blue)}
@@ -139,25 +158,27 @@ body.dragging,body.dragging *{cursor:grabbing !important;user-select:none}
   .pills .ttoggle svg{width:15px;height:15px}
 }
 </style>
-<link rel="stylesheet" href="assets/motion.css?v=20261129">
-<link rel="stylesheet" href="assets/theme.css?v=20261129">
+<link rel="stylesheet" href="assets/motion.css?v=20261130">
+<link rel="stylesheet" href="assets/theme.css?v=20261130">
 <script>document.documentElement.className+=' motion';
 setTimeout(function(){if(!window.__motionReady){document.documentElement.className=document.documentElement.className.replace(' motion','');}},2500);</script>
-<link rel="stylesheet" href="assets/glass.css?v=20261129">
-<link rel="stylesheet" href="assets/nailong.css?v=20261129">
-<link rel="stylesheet" href="assets/design.css?v=20261129">
+<link rel="stylesheet" href="assets/glass.css?v=20261130">
+<link rel="stylesheet" href="assets/nailong.css?v=20261130">
+<link rel="stylesheet" href="assets/design.css?v=20261130">
 </head>
 <body>
 
 <!-- 第一屏（时间与主题开关放在 body 下：hero 有 backdrop-filter，会成为 fixed 的包含块） -->
 <section class="hero">
   <div class="hero-main">
+    <span class="hero-eyebrow">Portfolio · 2026</span>
     <h1 id="greet">你好</h1>
-    <h2>欢迎来到jasonyzk!</h2>
+    <h2>欢迎来到 <em>jasonyzk</em> 的作品站</h2>
+    <p class="hero-sub">这里是我的工具、游戏与试验场。往下看看，有没有你用得上的东西。</p>
   </div>
 
   <button class="down" id="down" aria-label="下滑进入工具站">
-    <svg viewBox="0 0 22 30" fill="currentColor"><rect x="9" y="2" width="4" height="15" rx="2"/><path d="M11 27a2 2 0 0 1-1.4-.6l-7-7a2 2 0 0 1 2.8-2.8L11 22.2l5.6-5.6a2 2 0 1 1 2.8 2.8l-7 7A2 2 0 0 1 11 27z"/></svg>
+    <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#i-down"></use></svg>
     <span>下滑进入</span>
   </button>
 </section>
@@ -216,7 +237,7 @@ setTimeout(function(){if(!window.__motionReady){document.documentElement.classNa
 
     <button class="card" id="nlCard" type="button" data-reveal data-delay="270" aria-pressed="false" style="font:inherit;text-align:center;cursor:pointer">
       <span class="ic ic-amber">
-        <img src="assets/nailong/2d-07.png" alt="奶龙图标">
+        <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#i-nailong"></use></svg>
       </span>
       <h3>奶龙入侵</h3>
       <p>点一下，几百只奶龙表情包立刻占领全站背景！主题开关在左上角，随时迎接或送走这场入侵。</p>
@@ -377,10 +398,10 @@ tick();setInterval(tick,1000);
   }
 })();
 </script>
-<script src="assets/theme.js?v=20261129" defer></script>
-<script src="assets/motion.js?v=20261129" defer></script>
-<script src="assets/glass.js?v=20261129" defer></script>
-<script src="assets/about.js?v=20261129" defer></script>
-<script src="assets/nailong.js?v=20261129" defer></script>
+<script src="assets/theme.js?v=20261130" defer></script>
+<script src="assets/motion.js?v=20261130" defer></script>
+<script src="assets/glass.js?v=20261130" defer></script>
+<script src="assets/about.js?v=20261130" defer></script>
+<script src="assets/nailong.js?v=20261130" defer></script>
 </body>
 </html>
