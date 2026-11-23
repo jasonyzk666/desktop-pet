@@ -185,9 +185,15 @@ components:
 月亮=闭合实心月牙（源头在 theme.js）。新增功能图标若用内联 SVG，必须走这套收口，
 或直接用精灵 `<use>`。**教学页内容里的 emoji（🐢 ⚡ 🏆）是表达性符号，保留不动。**
 
-**品牌标识**：`assets/brand.svg`（紫色圆角方糖 + 白色 J + 右上光点），
-favicon 四件套 `assets/icons/favicon-{16,32,64,256}.png` + `favicon.ico`（多尺寸）。
-所有页面 `<link rel="icon">` 用绝对路径 `/assets/brand.svg` 与 `/favicon.ico`。
+**品牌标识**（2026-11 重绘）：统一为「戴黑框眼镜的奶油色小猫」，紫色圆角方糖底。
+- `assets/brand.svg`：矢量版（扁平，浏览器标签 favicon 用，小尺寸清晰）
+- `assets/icons/favicon-{16,32,48,64,180,256}.png` + `favicon.ico`：3D 潮玩位图版
+  （apple-touch / og:image / 浏览器兜底），源图去水印后居中裁剪生成
+- `assets/app_icon.png`、`assets/icons/pet.png`、`pet/assets/app_icon.png`：桌面宠物与社交分享用 256 版
+- `assets/app_icon_round.png`、`pet/assets/app_icon_round.png`：512 版
+所有页面 `<link rel="icon">` 用绝对路径 `/assets/brand.svg` 与 `/favicon.ico`，
+`<link rel="apple-touch-icon">` 与 og:image 用 `/assets/icons/pet.png`（pet 页用 `/pet/assets/app_icon.png`）。
+识别点：黑框眼镜 + 紫眼 + 奶油猫脸，矢量与位图两版风格同源。
 
 自包含脚本（如 `about.js`）不引外部精灵，内嵌实心 path 保持零文件依赖。
 
@@ -200,7 +206,7 @@ favicon 四件套 `assets/icons/favicon-{16,32,64,256}.png` + `favicon.ico`（�
 3. 卡片用 `.card`，按钮用 `.btn`，标签用 `.tag`/`.pill`，颜色取语义变量
 4. 组件只需 `border-radius: var(--r-card|box|in|pill)` 四选一
 5. 图标用 `<svg class="ico"><use href="/assets/icons.svg#i-xxx">`，新增图标先往精灵加 `<symbol>`；
-   favicon 沿用 `/assets/brand.svg`，不要另做新标识
+   favicon 沿用 `/assets/brand.svg`（戴眼镜小猫），不要另做新标识
 
 提示词示例：
 > 按 DESIGN.md 新增一个项目展示页，用 `.card` 卡片网格、`.btn` 主按钮、语义色变量，

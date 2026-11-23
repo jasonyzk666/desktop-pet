@@ -14,13 +14,21 @@
   /* ======================================================================== */
 
   if(document.querySelector('.atbtn')) return;   // 防重复注入
+  /* 仅主站首页显示登录按钮：子页（pet/recorder/seo/reaction/snake/404）不注入。
+     首页 = 根路径 / 或 /index.html；Cloudflare 上 .html 会 308 到无扩展名。 */
+  var path = location.pathname;
+  var IS_HOME = (path === '/' || path === '' || path === '/index.html' || path === 'index.html');
+  if(!IS_HOME) return;
   var reduce = false;
   try{ reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
 
   /* ---------- 样式（自包含，不新增 css 文件） ---------- */
   var css = [
-    '.atbtn{position:relative;display:inline-flex;align-items:center;justify-content:center;',
-    'width:34px;height:34px;flex:none;border-radius:50%;border:1px solid var(--line,#dce1ea);',
+    /* 登录按钮固定在左上角，紧跟奶龙开关右侧（两者仅主站显示）。
+       奶龙开关 left:14/width:40(窄屏 12/38、≤360 10/38)，此处留 8px 间隙 */
+    '.atbtn{position:fixed;top:14px;left:62px;z-index:1200;',
+    'display:inline-flex;align-items:center;justify-content:center;',
+    'width:40px;height:40px;flex:none;border-radius:50%;border:1px solid var(--line,#dce1ea);',
     'background:color-mix(in srgb,var(--surface,#fff) 82%,transparent);color:var(--tx2,#5b6577);',
     'cursor:pointer;padding:0;',
     'transition:color .18s ease,border-color .18s ease,transform .16s cubic-bezier(.2,.8,.3,1)}',
@@ -30,8 +38,10 @@
     /* 命中区只向上下补足 44px，不横向扩张，避免顶栏按钮密集时互相误触 */
     '.atbtn::after{content:"";position:absolute;left:0;top:50%;width:100%;height:44px;',
     'transform:translateY(-50%);border-radius:12px}',
-    '.atbtn svg{width:17px;height:17px;fill:currentColor;stroke:none}',
-    '@media(max-width:560px){.atbtn{width:30px;height:30px}.atbtn svg{width:15px;height:15px}}',
+    '.atbtn svg{width:20px;height:20px;fill:currentColor;stroke:none}',
+    '@media(max-width:560px){.atbtn{top:12px;left:58px;width:38px;height:38px}.atbtn svg{width:18px;height:18px}}',
+    '@media(max-width:360px){.atbtn{top:10px;left:56px}}',
+    '@media(max-height:480px) and (orientation:landscape){.atbtn{top:8px;left:56px}}',
     /* 遮罩 / 卡片 */
     '.amask{position:fixed;inset:0;z-index:9000;background:rgba(10,14,22,.44);',
     'display:flex;align-items:center;justify-content:center;padding:18px;',
@@ -99,47 +109,36 @@
     window.open(FILE_DROP + '/' + (hash || ''), '_blank', 'noopener');
   }
 
-  /* ---------- 按钮：账号放时间胶囊旁，关于放主题开关旁 ---------- */
-  function makeBtn(kind, label, svg){
+  /* ---------- 登录按钮：固定左上角奶龙开关右侧；关于按钮已移除 ---------- */
+  function makeBtn(){
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'atbtn';
-    b.setAttribute('data-kind', kind);
-    b.title = label;
-    b.setAttribute('aria-label', label);
-    if(kind === 'about'){
-      b.setAttribute('aria-haspopup', 'dialog');
-      b.setAttribute('aria-expanded', 'false');   // 随弹窗开关同步，语义与实现一致
-    }
-    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + svg + '</svg>';
-    if(kind === 'about') b.addEventListener('click', openModal);
-    else b.addEventListener('click', function(){ openStation('#account'); });
+    b.setAttribute('data-kind', 'account');
+    b.title = '账号 · 传文件（游客可直接看，登录后可传）';
+    b.setAttribute('aria-label', '账号 · 传文件（游客可直接看，登录后可传）');
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON_ACCOUNT + '</svg>';
+    b.addEventListener('click', function(){ openStation('#account'); });
+    /* 原「关于」弹窗承载 5×J 开发者绑定彩蛋。关于按钮移除后，
+       把彩蛋入口迁到登录按钮：聚焦登录按钮连按 5 次 J 即可打开弹窗。 */
+    b.addEventListener('keydown', function(e){
+      if(e.key !== 'j' && e.key !== 'J') return;
+      var now = Date.now();
+      if(now - eggLast > 1600) eggCount = 0;
+      eggLast = now;
+      if(++eggCount >= 5){ eggCount = 0; openModal(); }
+    });
     return b;
   }
-  var ICON_ABOUT = '<circle cx="12" cy="12" r="9.2"/>' +
-    '<circle cx="12" cy="7.5" r="1.25" fill="#fff"/><rect x="10.85" y="10.3" width="2.3" height="6.5" rx="1.15" fill="#fff"/>';
   var ICON_ACCOUNT = '<circle cx="12" cy="8.2" r="4.2"/>' +
     '<path d="M4.4 20.4c0-3.8 3.4-6.2 7.6-6.2s7.6 2.4 7.6 6.2z"/>';
+  var eggCount = 0, eggLast = 0;
 
-  /* 锚点用 .ttoggle 而不是 .tbar：theme.js 在首页把开关直接塞进 .pills
-     （根本没有 .tbar），其余页面才建 .tbar（内嵌或悬浮）。以开关的父容器
-     为准，三种顶栏结构全站通用。 */
-  var tries = 0;
-  (function place(){
-    var t = document.querySelector('.ttoggle');
-    if(t && t.parentNode && !document.querySelector('.atbtn')){
-      var host = t.parentNode;               // 首页 = .pills；其余 = .tbar
-      var acc = makeBtn('account', '账号 · 传文件（游客可直接看，登录后可传）', ICON_ACCOUNT);
-      var abt = makeBtn('about', '关于本站', ICON_ABOUT);
-      host.insertBefore(acc, t);              // 账号：时间组右侧、主题开关左侧
-      host.insertBefore(abt, t.nextSibling);  // 关于：主题开关右侧
-    }else if(++tries < 120 && !document.querySelector('.atbtn')){
-      setTimeout(place, 50);   // theme.js 尚未建好开关，最长等约 6s
-    }
-  })();
+  /* 直接挂到 body：登录按钮已是 fixed 定位，无需依赖任何顶栏容器 */
+  document.body.appendChild(makeBtn());
 
   /* ---------- 弹窗 ---------- */
-  var mask, card, devBox, devInput, lastFocus = null, aboutBtn = null;
+  var mask, card, devBox, devInput, lastFocus = null;
   function openModal(){
     try{ lastFocus = document.activeElement; }catch(e){ lastFocus = null; }
     if(mask){ show(); return; }
@@ -189,8 +188,6 @@
   function show(){
     if(!mask) return;
     document.addEventListener('keydown', onKey, true);
-    aboutBtn = document.querySelector('.atbtn[data-kind="about"]');
-    if(aboutBtn) aboutBtn.setAttribute('aria-expanded','true');
     // 先同步加 open 让遮罩可见（.amask 初始 visibility:hidden，隐藏状态下内部按钮无法聚焦）；
     // 不放在 rAF 里——某些环境 rAF 被节流/冻结会导致遮罩一直隐藏、焦点丢失、键盘穿透。
     // 淡入动画由 CSS transition 完成，同步加 class 不影响观感。
@@ -204,7 +201,6 @@
     devBox.classList.remove('on');
     devInput.value = '';
     jcount = 0;
-    if(aboutBtn) aboutBtn.setAttribute('aria-expanded','false');
     // 焦点归还触发按钮：直接调用，rAF 冻结环境也能归还
     var back = lastFocus;
     try{ if(back && back.isConnected && back.focus) back.focus(); }catch(e){}

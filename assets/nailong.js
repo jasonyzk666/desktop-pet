@@ -198,7 +198,7 @@
     updateToggles();
     syncUI();
     if(!quiet) toast(v
-      ? '🦖 奶龙入侵主题已开启，左上角随时可关闭'
+      ? (btn ? '🦖 奶龙入侵主题已开启，左上角随时可关闭' : '🦖 奶龙入侵主题已开启')
       : '奶龙已撤退，欢迎再来');
   }
   function toggle(){ apply(!on); }
@@ -208,12 +208,17 @@
   }
 
   /* ---------- 启动 ---------- */
-  btn = makeBtn();
-  document.body.appendChild(btn);
+  /* 开关按钮仅主站首页显示；子页仍继承已开启的奶龙主题，但不给开关入口 */
+  var path = location.pathname;
+  var IS_HOME = (path === '/' || path === '' || path === '/index.html' || path === 'index.html');
+  if(IS_HOME){
+    btn = makeBtn();
+    document.body.appendChild(btn);
+    /* 首帧定位后再避让一次（等布局/字体稳定） */
+    placeBtn();
+    setTimeout(placeBtn, 600);
+  }
   bindCard();
-  /* 首帧定位后再避让一次（等布局/字体稳定） */
-  placeBtn();
-  setTimeout(placeBtn, 600);
   apply(on, true);
 
   /* 窗口尺寸变化：重建舞台（数量按新视口分档），轻防抖 */
@@ -223,6 +228,6 @@
     if(Math.abs(window.innerWidth - lastW) < 80) return;
     lastW = window.innerWidth;
     if(rzTimer) clearTimeout(rzTimer);
-    rzTimer = setTimeout(function(){ buildStage(); placeBtn(); }, 350);
+    rzTimer = setTimeout(function(){ buildStage(); if(btn) placeBtn(); }, 350);
   });
 })();
