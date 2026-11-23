@@ -125,7 +125,7 @@ components:
 | 主按钮 `.btn.primary/.amber`、`.abtnx/.dgo` | 16px squircle | ≥44px | 操作蓝 `var(--blue-solid)` + 白字 | 开始/搜索/交卷/提交等主操作 |
 | 次按钮 `.btn`/`.link-btn`/`.dl-item`/`.opt` | 16px squircle | ≥44px | `var(--surface)` 底 + 1px `var(--line)` + `var(--tx)` 字 | 暂停/重来/下载项/选项 |
 | 描边操作链接 `.links a` | 16px | ≥44px | 同次按钮 | 404 返回/反馈 |
-| 图标按钮 `.atbtn/.ttoggle/.nl-toggle` | 50% 圆形 | 40px（命中 44） | surface 82% + 1px `var(--line)` | 顶栏账号/主题/奶龙开关 |
+| 图标按钮 `.atbtn/.ttoggle/.nl-toggle` | `--r-box` 16px 圆角方（squircle） | 40px（窄屏 38，命中 44） | surface 82% + 1px `var(--line)` | 顶栏账号/主题/奶龙开关，三者必须完全一致 |
 | 导航/语义 chip `nav a`/`.tag`/`.wchip` | 999px 胶囊 | 内容高 | 语义色 | 步骤导航、标签、可点词块 |
 
 > ⚠️ 各页内联 `<style>` 与 `about.js` 注入样式会盖住普通规则。**不要在页面里重写按钮形状/颜色**，
@@ -172,9 +172,11 @@ components:
   线宽统一 3.2（必须描边的图标如放大镜）；单一焦点、24px 下可辨
 - 用法：`<svg class="ico"><use href="/assets/icons.svg#i-xxx"></use></svg>`
   （子目录页同样用**绝对**路径 `/assets/...`；颜色由父级 `color` 控制，自动跟随主题）
-- 已有符号：`i-pet / i-recorder / i-search / i-bolt / i-snake / i-download /
-  i-doc / i-mail / i-user / i-about / i-close / i-sound-on / i-sound-off /
-  i-theme / i-upload`
+- 已有符号（17 个）：`i-pet / i-recorder / i-search / i-bolt / i-snake /
+  i-download / i-doc / i-mail / i-user / i-about / i-close / i-sound-on /
+  i-sound-off / i-theme / i-upload / i-down / i-nailong`
+- **奶龙图标无例外**：奶龙卡与左上角主题开关都用 `i-nailong` 实心精灵，
+  不再用 PNG（`2d-07.png`）——这是「有的圆有的方」的根因，已彻底移除
 - 项目卡图标色走 `--ic-blue/purple/green/amber/rose`（theme.css 深浅各一套），
   由 design.css 的 `.ic-*` 赋给 `color`，图标 `fill:currentColor` 继承
 
