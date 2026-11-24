@@ -101,7 +101,7 @@ input[type=text]:focus{border-color:var(--blue); box-shadow:0 0 0 4px rgba(37,99
 .ditem .dt{font-size:15px; line-height:1.4}
 .ditem.on{border-color:var(--amber); background:var(--amber-l)}
 .wlist{display:flex; flex-wrap:wrap; gap:8px}
-.wchip{cursor:pointer; padding:5px 12px; border-radius:999px; border:2px solid var(--line); background:var(--surface); font-weight:700; font-size:15px; transition:.15s}
+.wchip{cursor:pointer; padding:5px 12px; border-radius:999px; border:2px solid var(--line); background:var(--surface); font-family:inherit; color:var(--tx); font-weight:700; font-size:15px; min-height:44px; transition:.15s}
 .wchip:hover{border-color:var(--blue); color:var(--blue)}
 .wchip.on{border-color:var(--blue); background:var(--blue-l); color:var(--blue)}
 .scanlist{display:grid; grid-template-columns:repeat(6,1fr); gap:10px}
@@ -151,13 +151,13 @@ footer{padding:30px 0 50px; text-align:center; color:var(--tx3); font-size:14px}
 .hint{color:var(--tx3); font-size:14.5px}
 .empty{color:var(--tx3)}
 </style>
-<link rel="stylesheet" href="../assets/motion.css?v=20261133">
-<link rel="stylesheet" href="../assets/theme.css?v=20261133">
+<link rel="stylesheet" href="../assets/motion.css?v=20261134">
+<link rel="stylesheet" href="../assets/theme.css?v=20261134">
 <script>document.documentElement.className+=' motion';
 setTimeout(function(){if(!window.__motionReady){document.documentElement.className=document.documentElement.className.replace(' motion','');}},2500);</script>
-<link rel="stylesheet" href="../assets/glass.css?v=20261133">
-<link rel="stylesheet" href="../assets/nailong.css?v=20261133">
-<link rel="stylesheet" href="../assets/design.css?v=20261133">
+<link rel="stylesheet" href="../assets/glass.css?v=20261134">
+<link rel="stylesheet" href="../assets/nailong.css?v=20261134">
+<link rel="stylesheet" href="../assets/design.css?v=20261134">
 </head>
 <body>
 <nav><div class="wrap" data-theme-slot>
@@ -437,7 +437,8 @@ function addRec(w, id, inTitle){
     $("#chainTip").textContent = `“${w}”一共出现在 ${n} 个网页里。电脑只要记这一行，下次就能立刻找到它们。`;
   }
   words.forEach(([w,m]) => {
-    const c = el("span","wchip", esc(w) + "（" + m.size + "）");
+    const c = el("button","wchip", esc(w) + "（" + m.size + "）");
+    c.type = "button";
     c.dataset.w = w; c.onclick = () => showWord(w);
     wl.appendChild(c);
   });
@@ -455,8 +456,9 @@ function addRec(w, id, inTitle){
     const c = el("div","sdoc",`<div class="no">第${d.id}篇</div><div class="nm">${esc(d.title.slice(0,12))}…</div>`);
     list.appendChild(c); return c;
   });
-  let busy = false;
+  let busy = false, gen = 0;   // gen：每次 reset 递增，让旧的 async 动画自行中止
   function reset(silent){
+    gen++; busy = false;
     cards.forEach(c => c.className = "sdoc");
     $("#cSlow").textContent = "0"; $("#cFast").textContent = "0"; $("#cHit").textContent = "0";
     if(!silent) msg.innerHTML = "先点「🐢 一个一个翻」，再点「⚡ 查小抄」，比较一下它们的次数。";
@@ -464,25 +466,28 @@ function addRec(w, id, inTitle){
   sel.onchange = () => reset();
   $("#cmpReset").onclick = () => reset();
   async function slow(){
-    if(busy) return; busy = true; reset(true);
+    if(busy) return; reset(true); busy = true; const g = gen;
     const w = sel.value;
     msg.innerHTML = `<b>一个一个翻：</b>把每个网页从头读到尾，检查里面有没有“${esc(w)}”。`;
     let hit = 0;
     for(let i=0;i<DOCS.length;i++){
       cards[i].className = "sdoc scan"; await wait(520);
+      if(g !== gen) return;                       // 用户已重来/切词 → 中止旧动画
       $("#cSlow").textContent = i + 1;
       if(IDX.get(w) && IDX.get(w).has(i+1)){ hit++; $("#cHit").textContent = hit; cards[i].className = "sdoc hit"; }
       else cards[i].className = "sdoc miss";
       await wait(280);
+      if(g !== gen) return;
     }
     msg.innerHTML = `翻完了！<b>一共翻了 6 个网页</b>才知道结果。网页越多，这样越慢。`;
     busy = false;
   }
   async function fast(){
-    if(busy) return; busy = true; reset(true);
+    if(busy) return; reset(true); busy = true; const g = gen;
     const w = sel.value;
     msg.innerHTML = `<b>查小抄：</b>直接在词典里找到“${esc(w)}”，一步拿到它后面的网页列表。`;
     await wait(400);
+    if(g !== gen) return;
     const ids = IDX.get(w) ? [...IDX.get(w).keys()] : [];
     $("#cFast").textContent = "1"; $("#cHit").textContent = ids.length;
     DOCS.forEach((d,i) => {
@@ -605,10 +610,10 @@ function snippet(d, ws){
   };
 })();
 </script>
-<script src="../assets/theme.js?v=20261133" defer></script>
-<script src="../assets/motion.js?v=20261133" defer></script>
-<script src="../assets/glass.js?v=20261133" defer></script>
-<script src="../assets/about.js?v=20261133" defer></script>
-<script src="../assets/nailong.js?v=20261133" defer></script>
+<script src="../assets/theme.js?v=20261134" defer></script>
+<script src="../assets/motion.js?v=20261134" defer></script>
+<script src="../assets/glass.js?v=20261134" defer></script>
+<script src="../assets/about.js?v=20261134" defer></script>
+<script src="../assets/nailong.js?v=20261134" defer></script>
 </body>
 </html>

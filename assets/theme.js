@@ -161,6 +161,7 @@
     if(inside) return;                                   // 浏览器会派发 click，交给上面的处理器
     var dx = e.clientX - d.x, dy = e.clientY - d.y;
     if(Math.sqrt(dx*dx + dy*dy) > 100) return;           // 明显拖走，不算点按钮
+    if(typeof d.b._flip !== 'function') return;
     var now = Date.now();
     if(now - last < 260) return;
     last = now;

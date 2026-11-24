@@ -100,7 +100,7 @@
       document.body.appendChild(toastEl);
     }
     toastEl.textContent = msg;
-    requestAnimationFrame(function(){ toastEl.classList.add('on'); });
+    toastEl.classList.add('on');   // 同步加类：rAF 在后台标签页会被冻结，提示将永不显示
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function(){ toastEl.classList.remove('on'); }, 2800);
   }

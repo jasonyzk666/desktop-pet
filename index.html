@@ -158,13 +158,13 @@ body.dragging,body.dragging *{cursor:grabbing !important;user-select:none}
   .pills .ttoggle svg{width:15px;height:15px}
 }
 </style>
-<link rel="stylesheet" href="assets/motion.css?v=20261133">
-<link rel="stylesheet" href="assets/theme.css?v=20261133">
+<link rel="stylesheet" href="assets/motion.css?v=20261134">
+<link rel="stylesheet" href="assets/theme.css?v=20261134">
 <script>document.documentElement.className+=' motion';
 setTimeout(function(){if(!window.__motionReady){document.documentElement.className=document.documentElement.className.replace(' motion','');}},2500);</script>
-<link rel="stylesheet" href="assets/glass.css?v=20261133">
-<link rel="stylesheet" href="assets/nailong.css?v=20261133">
-<link rel="stylesheet" href="assets/design.css?v=20261133">
+<link rel="stylesheet" href="assets/glass.css?v=20261134">
+<link rel="stylesheet" href="assets/nailong.css?v=20261134">
+<link rel="stylesheet" href="assets/design.css?v=20261134">
 </head>
 <body>
 
@@ -362,7 +362,9 @@ tick();setInterval(tick,1000);
         }
       };
       window.addEventListener('click',block,{capture:true,once:true});
-      setTimeout(function(){ window.removeEventListener('click',block,{capture:true}); },0);
+      /* 350ms 后清理：click 在部分浏览器/慢设备会晚于 setTimeout(0) 到达，
+         过早移除会让拖拽误触发卡片跳转；once 保证正常 click 到达即自动注销 */
+      setTimeout(function(){ window.removeEventListener('click',block,{capture:true}); },350);
     }
     drag=false; dStart=null; dMoved=false;
     document.body.classList.remove('dragging');
@@ -398,10 +400,10 @@ tick();setInterval(tick,1000);
   }
 })();
 </script>
-<script src="assets/theme.js?v=20261133" defer></script>
-<script src="assets/motion.js?v=20261133" defer></script>
-<script src="assets/glass.js?v=20261133" defer></script>
-<script src="assets/about.js?v=20261133" defer></script>
-<script src="assets/nailong.js?v=20261133" defer></script>
+<script src="assets/theme.js?v=20261134" defer></script>
+<script src="assets/motion.js?v=20261134" defer></script>
+<script src="assets/glass.js?v=20261134" defer></script>
+<script src="assets/about.js?v=20261134" defer></script>
+<script src="assets/nailong.js?v=20261134" defer></script>
 </body>
 </html>

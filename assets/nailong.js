@@ -220,11 +220,11 @@
   apply(on, true);
 
   /* 窗口尺寸变化：重建舞台（数量按新视口分档），轻防抖 */
-  var lastW = window.innerWidth, rzTimer = null;
+  var lastW = window.innerWidth, lastH = window.innerHeight, rzTimer = null;
   window.addEventListener('resize', function(){
     if(!on) return;
-    if(Math.abs(window.innerWidth - lastW) < 80) return;
-    lastW = window.innerWidth;
+    if(Math.abs(window.innerWidth - lastW) < 80 && Math.abs(window.innerHeight - lastH) < 80) return;
+    lastW = window.innerWidth; lastH = window.innerHeight;
     if(rzTimer) clearTimeout(rzTimer);
     rzTimer = setTimeout(function(){ buildStage(); if(btn) placeBtn(); }, 350);
   });

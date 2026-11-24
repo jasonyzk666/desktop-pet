@@ -352,13 +352,13 @@
   .portal-back{position:fixed;top:14px;left:12px;z-index:500;color:var(--tx2);text-decoration:none;font-family:ui-monospace,Consolas,monospace;font-size:13px;transition:color .2s;padding:9px 10px;min-height:34px;display:inline-flex;align-items:center;border-radius:10px}
   .portal-back:hover{color:var(--tx)}
 </style>
-<link rel="stylesheet" href="../assets/motion.css?v=20261133">
-<link rel="stylesheet" href="../assets/theme.css?v=20261133">
+<link rel="stylesheet" href="../assets/motion.css?v=20261134">
+<link rel="stylesheet" href="../assets/theme.css?v=20261134">
 <script>document.documentElement.className+=' motion';
 setTimeout(function(){if(!window.__motionReady){document.documentElement.className=document.documentElement.className.replace(' motion','');}},2500);</script>
-<link rel="stylesheet" href="../assets/glass.css?v=20261133">
-<link rel="stylesheet" href="../assets/nailong.css?v=20261133">
-<link rel="stylesheet" href="../assets/design.css?v=20261133">
+<link rel="stylesheet" href="../assets/glass.css?v=20261134">
+<link rel="stylesheet" href="../assets/nailong.css?v=20261134">
+<link rel="stylesheet" href="../assets/design.css?v=20261134">
 </head>
 <body>
 
@@ -595,25 +595,56 @@ setTimeout(function(){if(!window.__motionReady){document.documentElement.classNa
       </div>
     `).join('');
 
-    const overlay = document.getElementById('modalOverlay');
-    const btn = document.getElementById('changelogBtn');
-    const closeBtn = document.getElementById('modalClose');
-
-    btn.addEventListener('click', () => overlay.classList.add('active'));
-    closeBtn.addEventListener('click', () => overlay.classList.remove('active'));
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) overlay.classList.remove('active');
-    });
-
-    const contactOverlay = document.getElementById('contactOverlay');
-    const contactBtn = document.getElementById('contactBtn');
-    const contactCloseBtn = document.getElementById('contactClose');
-
-    contactBtn.addEventListener('click', () => contactOverlay.classList.add('active'));
-    contactCloseBtn.addEventListener('click', () => contactOverlay.classList.remove('active'));
-    contactOverlay.addEventListener('click', (e) => {
-      if (e.target === contactOverlay) contactOverlay.classList.remove('active');
-    });
+    /* 通用弹窗管理：焦点转移 + Tab 陷阱 + Esc 关闭 + 焦点归还 + ARIA。
+       与 about.js 的账号弹窗同一套可访问性标准，避免键盘/读屏用户被困在背景。 */
+    function bindModal(overlay, openBtn, closeBtn){
+      if(!overlay || !openBtn || !closeBtn) return;
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      let lastFocus = null;
+      const focusables = () => [...overlay.querySelectorAll('button, a[href], input, [tabindex]:not([tabindex="-1"])')]
+        .filter(el => !el.disabled && el.offsetParent !== null);
+      function onKey(e){
+        if(!overlay.classList.contains('active')) return;
+        if(e.key === 'Escape'){
+          e.preventDefault(); e.stopPropagation(); close(); return;
+        }
+        if(e.key === 'Tab'){
+          const list = focusables();
+          if(!list.length) return;
+          const first = list[0], last = list[list.length - 1];
+          if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+          else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+        }
+      }
+      function open(){
+        lastFocus = document.activeElement;
+        overlay.classList.add('active');
+        document.addEventListener('keydown', onKey, true);
+        try{ closeBtn.focus(); }catch(err){}
+      }
+      function close(){
+        if(!overlay.classList.contains('active')) return;
+        document.removeEventListener('keydown', onKey, true);
+        /* 先把焦点移回触发按钮，再隐藏弹窗：若先隐藏，焦点所在元素变 display:none
+           会被浏览器甩到 body，随后再 focus 在部分浏览器/CDP 下抢不回来 */
+        try{ if(lastFocus && lastFocus.isConnected && lastFocus.focus) lastFocus.focus(); }catch(err){}
+        overlay.classList.remove('active');
+      }
+      openBtn.addEventListener('click', open);
+      closeBtn.addEventListener('click', close);
+      overlay.addEventListener('click', (e) => { if(e.target === overlay) close(); });
+    }
+    bindModal(
+      document.getElementById('modalOverlay'),
+      document.getElementById('changelogBtn'),
+      document.getElementById('modalClose')
+    );
+    bindModal(
+      document.getElementById('contactOverlay'),
+      document.getElementById('contactBtn'),
+      document.getElementById('contactClose')
+    );
 
     // QQ 号一键复制
     const contactQQ = document.getElementById('contactQQ');
@@ -631,10 +662,10 @@ setTimeout(function(){if(!window.__motionReady){document.documentElement.classNa
   </script>
 
 
-<script src="../assets/theme.js?v=20261133" defer></script>
-<script src="../assets/motion.js?v=20261133" defer></script>
-<script src="../assets/glass.js?v=20261133" defer></script>
-<script src="../assets/about.js?v=20261133" defer></script>
-<script src="../assets/nailong.js?v=20261133" defer></script>
+<script src="../assets/theme.js?v=20261134" defer></script>
+<script src="../assets/motion.js?v=20261134" defer></script>
+<script src="../assets/glass.js?v=20261134" defer></script>
+<script src="../assets/about.js?v=20261134" defer></script>
+<script src="../assets/nailong.js?v=20261134" defer></script>
 </body>
 </html>
