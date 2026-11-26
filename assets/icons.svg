@@ -40,6 +40,14 @@
   <circle cx="19.6" cy="17.8" r="1.7" fill="currentColor"/>
 </symbol>
 
+<!-- 小游戏聚合：复古手柄 -->
+<symbol id="i-games" viewBox="0 0 24 24">
+  <path d="M7.2 8.2h9.6c1.9 0 3.2 1.4 3.6 3.2l1 4.6c.4 1.9-1.7 3.3-3.3 2.1l-2-1.5c-.4-.3-.9-.5-1.4-.5H9.3c-.5 0-1 .2-1.4.5l-2 1.5c-1.6 1.2-3.7-.2-3.3-2.1l1-4.6c.4-1.8 1.7-3.2 3.6-3.2z" fill="currentColor"/>
+  <path d="M8.1 10.6v3.8M6.2 12.5h3.8" fill="none" stroke="var(--ico-cut,#fff)" stroke-width="1.7" stroke-linecap="round"/>
+  <circle cx="15.4" cy="11.3" r="1.15" fill="var(--ico-cut,#fff)"/>
+  <circle cx="17.6" cy="13.5" r="1.15" fill="var(--ico-cut,#fff)"/>
+</symbol>
+
 <!-- 下载 -->
 <symbol id="i-download" viewBox="0 0 24 24">
   <path d="M12 3.2v10.4m0 0-3.7-3.7M12 13.6l3.7-3.7" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>

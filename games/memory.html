@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+  <link rel="icon" type="image/svg+xml" href="/assets/brand.svg">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+<title>翻牌配对 — Web Lab</title>
+<link rel="stylesheet" href="games.css">
+<style>
+:root{--c:#c84c0c}
+.shell{max-width:560px}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 auto;max-width:430px}
+.card{position:relative;aspect-ratio:1/1;cursor:pointer;border:0;padding:0;background:none}
+.inner{position:absolute;inset:0;transition:transform .28s steps(6,end);transform-style:preserve-3d}
+.card.flip .inner{transform:rotateY(180deg)}
+/* 显式宽高：避免 backface-visibility + inset 在 Chrome 下塌成内容尺寸 */
+.face{position:absolute;top:0;left:0;width:100%;height:100%;display:grid;place-items:center;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.front{background:var(--qblock);border:4px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.front::after{content:"?";font-family:var(--mono);font-size:clamp(24px,7vw,38px);font-weight:800;
+  color:var(--ink);text-shadow:2px 2px 0 rgba(255,255,255,.45)}
+.card-back{background:var(--paper);border:4px solid var(--ink);transform:rotateY(180deg)}
+.spr{display:block;width:66%;height:66%}
+.card.done .card-back{border-color:var(--grass);background:#e6f2d5}
+.card.done{pointer-events:none}
+.row{justify-content:center;margin-top:18px}
+.msg{text-align:center;min-height:20px}
+</style>
+</head>
+<body class="game">
+<div class="shell">
+  <header class="mast">
+    <a class="back" href="index.html" aria-label="返回游戏列表">←</a>
+    <div class="ti"><h1>翻牌配对</h1><span class="sub">翻开两张相同的图案</span></div>
+    <div class="lvl" aria-hidden="true">WORLD 1-3</div>
+  </header>
+
+  <div class="hud">
+    <div class="stat"><b id="moves">0</b><span>翻牌次数</span></div>
+    <div class="stat"><b id="pairs">0/8</b><span>已配对</span></div>
+    <div class="stat"><b id="time">0.0s</b><span>用时</span></div>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <div class="msg" id="msg" aria-live="polite">点一张牌开始，记住图案位置。</div>
+  <div class="row">
+    <button class="btn" id="restart">重新开始</button>
+  </div>
+  <p class="hint">配对成功会保持翻开；配错会短暂显示后翻回。</p>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  // 8×8 手工像素图（fc 调色板），不依赖 emoji 字体
+  var PAL={r:'#e52521',g:'#43b047',y:'#fcd000',w:'#fdf7e4',b:'#8b5a2b',p:'#7b4bd6',o:'#f0a03c',k:'#1c1c1c'};
+  var SIDE={
+    苹果:['...gg...','..gg....','.rrrrrr.','rrrrrrrr','rrrrrrrr','rrrrrrrr','.rrrrrr.','..rrrr..'],
+    樱桃:['....g...','...g.g..','..g..g..','.rr..rr.','rrrr.rrr','rrrr.rrr','.rrr.rr.','..r...r.'],
+    蘑菇:['.wwwwww.','wwrrrrww','wrwwwwrw','rrrrrrrr','rrwwwwrr','rrwwwwrr','.kwwwwk.','..kkkk..'],
+    金币:['..kkkk..','.kyyyyk.','kyywwyyk','kyywwyyk','kyywwyyk','kyyyyyyk','.kyyyyk.','..kkkk..'],
+    星星:['...yy...','...yy...','yyyyyyyy','.yyyyyy.','..yyyy..','.yy..yy.','yy....yy','........'],
+    小花:['..pppp..','.pwwwwp.','pwwpwwwp','pwwpwwwp','.pwwwwp.','..pppp..','...gg...','...gg...'],
+    砖块:['kkkkkkkk','kbbbkbbb','kbbbkbbb','kkkkkkkk','kbbbkbbb','kbbbkbbb','kkkkkkkk','........'],
+    云朵:['........','..wwww..','.wwwwww.','wwwwwwww','wwwwwwww','.wwwwww.','........','........']
+  };
+  function sprite(rows){
+    var s='<svg viewBox="0 0 8 8" width="100%" height="100%" shape-rendering="crispEdges" aria-hidden="true">';
+    for(var y=0;y<rows.length;y++)for(var x=0;x<rows[y].length;x++){
+      var c=rows[y].charAt(x);
+      if(c==='.'||!PAL[c]) continue;
+      s+='<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+PAL[c]+'"/>';
+    }
+    return s+'</svg>';
+  }
+  var ICONS=Object.keys(SIDE).map(function(name){ return {name:name,svg:sprite(SIDE[name])}; });
+  var board = document.getElementById('board');
+  var movesEl=document.getElementById('moves'), pairsEl=document.getElementById('pairs'), timeEl=document.getElementById('time'), msgEl=document.getElementById('msg');
+
+  var first=null, second=null, lock=false, moves=0, matched=0, total=8;
+  var started=false, startTime=0, timer=null, gen=0;   // gen：重开时自增，作废旧定时器
+
+  function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+
+  function build(){
+    board.innerHTML='';
+    var deck=[];
+    ICONS.forEach(function(ic){ deck.push(ic); deck.push(ic); });
+    shuffle(deck);
+    deck.forEach(function(ic,i){
+      var b=document.createElement('button');
+      b.className='card'; b.type='button'; b.setAttribute('aria-label','未翻开的牌');
+      b.dataset.name=ic.name;
+      b.innerHTML='<div class="inner"><div class="face front"></div><div class="face card-back"><span class="spr">'+ic.svg+'</span></div></div>';
+      b.addEventListener('click', function(){ flip(b); });
+      board.appendChild(b);
+    });
+  }
+
+  function startTimer(){
+    if(started) return;
+    started=true; startTime=Date.now();
+    timer=setInterval(function(){ timeEl.textContent=((Date.now()-startTime)/1000).toFixed(1)+'s'; },100);
+  }
+
+  function flip(b){
+    if(lock || b.classList.contains('flip') || b.classList.contains('done')) return;
+    startTimer();
+    b.classList.add('flip');
+    b.setAttribute('aria-label','翻开的牌：'+b.dataset.name);
+    if(!first){ first=b; return; }
+    second=b;
+    moves++; movesEl.textContent=moves;
+    lock=true;
+    if(first.dataset.name === second.dataset.name){
+      matched++; pairsEl.textContent=matched+'/'+total;
+      first.classList.add('done'); second.classList.add('done');
+      first.tabIndex=-1; second.tabIndex=-1;
+      first.setAttribute('aria-disabled','true'); second.setAttribute('aria-disabled','true');
+      msgEl.textContent='配对成功！';   // 别让"不匹配"提示一直挂着
+      resetPair();
+      if(matched===total) win();
+    } else {
+      msgEl.textContent='不匹配，再想想…';
+      var a=first, b=second, myGen=gen;   // 局部快照：重开后 first/second 会变，不能用全局
+      setTimeout(function(){
+        if(myGen!==gen) return;            // 已重开→本轮作废，别碰新牌
+        a.classList.remove('flip'); b.classList.remove('flip');
+        a.setAttribute('aria-label','未翻开的牌'); b.setAttribute('aria-label','未翻开的牌');
+        resetPair();
+      }, 720);
+    }
+  }
+  function resetPair(){ first=null; second=null; lock=false; }
+  function win(){
+    if(timer){clearInterval(timer);timer=null;}
+    var t=((Date.now()-startTime)/1000).toFixed(1);
+    msgEl.innerHTML='全部配对完成！共翻牌 <b>'+moves+'</b> 次，用时 <b>'+t+'s</b>。';
+  }
+
+  document.getElementById('restart').addEventListener('click', function(){
+    if(timer){clearInterval(timer);timer=null;}
+    gen++;   // 作废旧的不匹配回调
+    first=null;second=null;lock=false;moves=0;matched=0;started=false;
+    movesEl.textContent='0'; pairsEl.textContent='0/8'; timeEl.textContent='0.0s';
+    msgEl.textContent='点一张牌开始，记住图案位置。';
+    build();
+  });
+
+  build();
+})();
+</script>
+</body>
+</html>

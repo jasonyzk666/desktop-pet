@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+  <link rel="icon" type="image/svg+xml" href="/assets/brand.svg">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+<title>打字测速 — Web Lab</title>
+<link rel="stylesheet" href="games.css">
+<style>
+:root{--c:#2f5fb8}
+.shell{max-width:760px}
+.picker{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.textbox{position:relative;padding:20px;background:var(--paper);
+  border:4px solid var(--ink);box-shadow:5px 5px 0 rgba(28,28,28,.85);
+  cursor:text;min-height:150px}
+.textbox:focus-within{box-shadow:5px 5px 0 rgba(28,28,28,.85),inset 0 0 0 3px var(--coin)}
+#text{font-family:var(--mono);
+  font-size:17px;line-height:1.95;letter-spacing:.01em;white-space:pre-wrap;overflow-wrap:break-word;
+  color:#786950;user-select:none}
+#text .ch{position:relative}
+#text .ch.ok{color:#2b2118}
+#text .ch.bad{color:#fff;background:#d4341c}
+#text .ch.cur{background:var(--coin);box-shadow:inset 3px 0 0 var(--ink);color:var(--ink)}
+#text .ch.cur.bad{background:#d4341c;box-shadow:none;color:#fff}
+#typein{position:absolute;inset:0;opacity:0;border:0;resize:none;font-size:16px;pointer-events:none}
+.bar{height:16px;background:#8b5a2b;overflow:hidden;margin-top:16px;border:4px solid var(--ink);
+  box-shadow:4px 4px 0 rgba(28,28,28,.8)}
+.bar i{display:block;height:100%;width:0;background:var(--coin);
+  border-right:3px solid var(--ink);transition:width .15s linear}
+.result{display:none;margin-top:18px;padding:18px;background:var(--paper);
+  border:4px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
+.result.show{display:block}
+.result .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center}
+.result .grid3 b{display:block;font-family:var(--mono);font-size:26px;font-weight:800;color:var(--c);font-variant-numeric:tabular-nums}
+.result .grid3 span{font-size:11px;color:var(--tx3);font-weight:700;letter-spacing:.06em}
+.row{justify-content:center;margin-top:16px}
+.hint{text-align:center}
+@media (max-width:560px){#text{font-size:15px}}
+</style>
+</head>
+<body class="game">
+<div class="shell">
+  <header class="mast">
+    <a class="back" href="index.html" aria-label="返回游戏列表">←</a>
+    <div class="ti"><h1>打字测速</h1><span class="sub">敲真实代码 · 实时统计</span></div>
+    <div class="lvl" aria-hidden="true">WORLD 1-2</div>
+  </header>
+
+  <div class="hud">
+    <div class="stat"><b id="wpm">0</b><span>WPM</span></div>
+    <div class="stat"><b id="acc">100%</b><span>准确率</span></div>
+    <div class="stat"><b id="time">0.0s</b><span>用时</span></div>
+  </div>
+
+  <div class="picker" id="picker"></div>
+
+  <div class="textbox" id="textbox">
+    <div id="text" role="note" aria-label="目标文字"></div>
+    <textarea id="typein" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="打字输入区" aria-describedby="text"></textarea>
+  </div>
+  <div class="bar"><i id="progress"></i></div>
+
+  <div class="result" id="result" aria-live="polite">
+    <div class="grid3">
+      <div><b id="rWpm">0</b><span>WPM 速度</span></div>
+      <div><b id="rAcc">100%</b><span>准确率</span></div>
+      <div><b id="rTime">0.0s</b><span>总用时</span></div>
+    </div>
+    <div class="row"><button class="btn primary" id="again">再来一段</button></div>
+  </div>
+
+  <div class="row"><button class="btn" id="reset">重新开始</button></div>
+  <p class="hint">点击文本框开始输入；打错会标红，正确即前进。</p>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var SNIPPETS = [
+    {name:'JavaScript', code:'const sum = arr => arr.reduce((a, b) => a + b, 0);\nconsole.log(sum([1, 2, 3, 4, 5]));'},
+    {name:'Python', code:'def fib(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a'},
+    {name:'CSS', code:'.card {\n  border-radius: 16px;\n  box-shadow: 0 8px 30px rgba(0,0,0,.08);\n}'},
+    {name:'中文', code:'网页制作不只是写代码，更是把想法变成别人能触摸到的体验。'}
+  ];
+  var textEl = document.getElementById('text');
+  var box = document.getElementById('textbox');
+  var input = document.getElementById('typein');
+  var wpmEl = document.getElementById('wpm'), accEl = document.getElementById('acc'), timeEl = document.getElementById('time');
+  var progEl = document.getElementById('progress');
+  var result = document.getElementById('result');
+  var picker = document.getElementById('picker');
+
+  var text='', chars=[], idx=0, started=false, startTime=0, timer=null, totalTyped=0, correctTyped=0, curSnip=0, finished=false;
+
+  SNIPPETS.forEach(function(s,i){
+    var b=document.createElement('button'); b.className='pill'+(i===0?' on':''); b.textContent=s.name; b.dataset.i=i;
+    b.addEventListener('click',function(){ curSnip=i; document.querySelectorAll('.pill').forEach(function(x){x.classList.remove('on')}); b.classList.add('on'); load(i); });
+    picker.appendChild(b);
+  });
+
+  function load(i){
+    text = SNIPPETS[i].code;
+    chars=[]; idx=0; started=false; finished=false; totalTyped=0; correctTyped=0;
+    if(timer){clearInterval(timer); timer=null;}
+    textEl.innerHTML='';
+    for(var k=0;k<text.length;k++){
+      var sp=document.createElement('span'); sp.className='ch'; sp.textContent=text[k];
+      textEl.appendChild(sp); chars.push(sp);
+    }
+    input.value='';
+    result.classList.remove('show');
+    updateStats(0);
+    progEl.style.width='0%';
+    if(chars[0]) chars[0].classList.add('cur');
+    timeEl.textContent='0.0s'; wpmEl.textContent='0'; accEl.textContent='100%';
+  }
+
+  function updateStats(elapsed){
+    var minutes = elapsed/60000;
+    var wpm = minutes>0 ? Math.round((correctTyped/5)/minutes) : 0;
+    wpmEl.textContent = wpm;
+    var acc = totalTyped>0 ? Math.round(correctTyped/totalTyped*100) : 100;
+    accEl.textContent = acc+'%';
+  }
+
+  function tick(){
+    if(!started) return;
+    var elapsed = Date.now()-startTime;
+    timeEl.textContent = (elapsed/1000).toFixed(1)+'s';
+    updateStats(elapsed);
+  }
+
+  // 禁止整段粘贴：打字测试必须逐字敲，否则长度判定会被粘贴直接骗过
+  input.addEventListener('paste', function(e){
+    e.preventDefault();
+    var text2 = (e.clipboardData||window.clipboardData).getData('text')||'';
+    if(text2) input.setRangeText(text2.charAt(0), input.selectionStart, input.selectionEnd, 'end');
+  });
+  input.addEventListener('focus', function(){ if(!started && !finished) input.setSelectionRange(idx,idx); });
+  box.addEventListener('click', function(){ input.focus(); });
+
+  input.addEventListener('input', function(e){
+    if(finished) return;
+    if(e.isComposing) return;   // 输入法组合中的中间态不算输入，避免提前结算与误标红
+    if(!started){ started=true; startTime=Date.now(); timer=setInterval(tick,100); }
+    var val = input.value;
+    // 以当前 value 为准整段重算：支持退格、改字、粘贴，不会留下过期高亮
+    idx = Math.min(val.length, text.length);
+    totalTyped = val.length; correctTyped = 0;
+    for(var k=0;k<idx;k++){
+      var ch = chars[k];
+      if(val[k] === text[k]){ correctTyped++; ch.classList.remove('bad'); ch.classList.add('ok'); }
+      else { ch.classList.remove('ok'); ch.classList.add('bad'); }
+    }
+    // 清掉退格后剩余字符上的旧标记
+    for(var j=idx;j<chars.length;j++){ chars[j].classList.remove('ok'); chars[j].classList.remove('bad'); }
+    // 光标
+    chars.forEach(function(c){ c.classList.remove('cur'); });
+    if(idx < chars.length) chars[idx].classList.add('cur');
+    progEl.style.width = Math.min(100,(idx/text.length*100))+'%';
+    updateStats(Date.now()-startTime);
+
+    if(idx >= text.length){ finish(Date.now()-startTime); }
+  });
+
+  function finish(elapsed){
+    finished=true; started=false;
+    if(timer){clearInterval(timer); timer=null;}
+    var minutes=elapsed/60000;
+    // 最快按 300 WPM 封顶，避免极短用时算出几万的荒谬值
+    var wpm=Math.min(300, Math.round((correctTyped/5)/Math.max(minutes,0.0001)));
+    var acc=Math.round(correctTyped/Math.max(totalTyped,1)*100);
+    document.getElementById('rWpm').textContent=wpm;
+    document.getElementById('rAcc').textContent=acc+'%';
+    document.getElementById('rTime').textContent=(elapsed/1000).toFixed(1)+'s';
+    result.classList.add('show');
+    progEl.style.width='100%';
+    wpmEl.textContent=wpm; accEl.textContent=acc+'%'; timeEl.textContent=(elapsed/1000).toFixed(1)+'s';
+    chars.forEach(function(c){ c.classList.remove('cur'); });
+  }
+
+  document.getElementById('reset').addEventListener('click', function(){ load(curSnip); input.focus(); });
+  document.getElementById('again').addEventListener('click', function(){ load(curSnip); input.focus(); });
+
+  load(0);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+  <link rel="icon" type="image/svg+xml" href="/assets/brand.svg">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+<title>小游戏 — jasonyzk</title>
+<meta name="description" content="jasonyzk 的复古街机小游戏合集：2048、打字测速、翻牌配对、迷宫、节奏画板、38℃、瞄准、贪吃蛇与极速反应。">
+<link rel="stylesheet" href="games.css">
+<style>
+.shell{max-width:1010px}
+
+/* ---------- 标题 ---------- */
+.hero{margin-bottom:26px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.hero h1{
+  margin:0;font-size:clamp(30px,5.6vw,46px);font-weight:900;line-height:1.08;
+  letter-spacing:.02em;color:#fff;
+  text-shadow:3px 3px 0 var(--ink),7px 7px 0 rgba(16,32,58,.22);
+}
+.home-link{
+  display:inline-flex;align-items:center;gap:8px;flex:none;
+  padding:9px 14px;background:var(--paper);border:4px solid var(--ink);
+  box-shadow:4px 4px 0 var(--ink);color:var(--ink);
+  font-family:var(--mono);font-size:13px;font-weight:800;text-decoration:none;
+  transition:transform .07s linear,box-shadow .07s linear;
+}
+.home-link:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
+.home-link:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.home-link .a{font-size:18px;line-height:1}
+
+/* ---------- 卡片墙 ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(276px,1fr));gap:20px}
+.gcard{
+  display:block;text-decoration:none;color:var(--ink);
+  background:var(--paper);border:4px solid var(--ink);
+  box-shadow:6px 6px 0 var(--ink);
+  transition:transform .07s linear,box-shadow .07s linear;
+}
+.gcard:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 var(--ink)}
+.gcard:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
+
+.cover{position:relative;overflow:hidden;aspect-ratio:16/10;background:var(--ck,#3b6fd6)}
+/* 封面右上角像素云 */
+.cover::before{
+  content:"";position:absolute;right:7%;top:10%;width:32%;height:22%;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20' viewBox='0 0 40 20' shape-rendering='crispEdges'%3E%3Cg fill='%23ffffff'%3E%3Crect x='5' y='10' width='29' height='7'/%3E%3Crect x='9' y='6' width='7' height='4'/%3E%3Crect x='17' y='3' width='11' height='7'/%3E%3Crect x='28' y='7' width='5' height='3'/%3E%3C/g%3E%3C/svg%3E") no-repeat;
+  background-size:100% 100%;opacity:.92;pointer-events:none;
+}
+/* 地面 */
+.cover::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:28%;
+  background-color:#8b5a2b;
+  border-top:4px solid var(--grass);
+  background-image:repeating-linear-gradient(90deg,transparent 0 26px,#6b421c 26px 28px);
+}
+.cover .art{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);
+  width:56%;height:auto;max-height:66%;z-index:1}
+.cover .no{
+  position:absolute;left:0;top:0;z-index:2;
+  padding:2px 7px;background:var(--ink);color:var(--coin);
+  font-family:var(--mono);font-size:11px;font-weight:800;letter-spacing:.1em;
+}
+.meta{padding:10px 12px 12px;border-top:4px solid var(--ink)}
+.meta h3{margin:0;font-size:16px;font-weight:900;line-height:1.3}
+
+@media (max-width:560px){
+  .grid{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:13px}
+  .meta{padding:8px 9px 10px}
+  .meta h3{font-size:14px}
+  .cover .art{width:62%}
+  .hero h1{text-shadow:2px 2px 0 #fff,4px 4px 0 rgba(28,28,28,.26)}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header class="hero">
+    <h1>小游戏</h1>
+    <a class="home-link" href="/"><span class="a" aria-hidden="true">←</span> 返回主站</a>
+  </header>
+
+  <main class="grid">
+
+    <a class="gcard" href="2048.html" style="--ck:#3b6fd6">
+      <div class="cover"><span class="no">01</span>
+        <svg class="art" viewBox="0 0 32 24" aria-hidden="true">
+          <g stroke="#1c1c1c" stroke-width="1.6">
+            <rect x="7" y="4" width="8" height="7" fill="#f2b179"/>
+            <rect x="17" y="4" width="8" height="7" fill="#f59563"/>
+            <rect x="7" y="13" width="8" height="7" fill="#f67c5f"/>
+            <rect x="17" y="13" width="8" height="7" fill="#edc22e"/>
+          </g>
+        </svg>
+      </div>
+      <div class="meta"><h3>2048</h3></div>
+    </a>
+
+    <a class="gcard" href="typing.html" style="--ck:#2f5fb8">
+      <div class="cover"><span class="no">02</span>
+        <svg class="art" viewBox="0 0 32 24" aria-hidden="true">
+          <rect x="5" y="7" width="22" height="11" fill="#fdf7e4" stroke="#1c1c1c" stroke-width="2"/>
+          <g fill="#1c1c1c">
+            <rect x="8" y="10" width="3" height="2.4"/><rect x="12.5" y="10" width="3" height="2.4"/>
+            <rect x="17" y="10" width="3" height="2.4"/><rect x="21.5" y="10" width="3" height="2.4"/>
+            <rect x="8" y="14.2" width="2" height="2"/><rect x="11.5" y="14.2" width="8" height="2"/>
+            <rect x="21" y="14.2" width="3.5" height="2"/>
+          </g>
+        </svg>
+      </div>
+      <div class="meta"><h3>打字测速</h3></div>
+    </a>
+
+    <a class="gcard" href="memory.html" style="--ck:#2d8a4e">
+      <div class="cover"><span class="no">03</span>
+        <svg class="art" viewBox="0 0 32 24" aria-hidden="true">
+          <rect x="5" y="5" width="10" height="15" fill="#c84c0c" stroke="#1c1c1c" stroke-width="2"/>
+          <rect x="17" y="5" width="10" height="15" fill="#fdf7e4" stroke="#1c1c1c" stroke-width="2"/>
+          <rect x="8" y="9" width="4" height="4" fill="#fcd000"/>
+          <text x="22" y="16.5" font-family="Courier New,monospace" font-size="11" font-weight="bold" text-anchor="middle" fill="#1c1c1c">?</text>
+        </svg>
+      </div>
+      <div class="meta"><h3>翻牌配对</h3></div>
+    </a>
+
+    <a class="gcard" href="maze.html" style="--ck:#5c94fc">
+      <div class="cover"><span class="no">04</span>
+        <svg class="art" viewBox="0 0 32 24" aria-hidden="true">
+          <g fill="#8b5a2b" stroke="#1c1c1c" stroke-width="1.4">
+            <rect x="6" y="5" width="20" height="3"/>
+            <rect x="6" y="5" width="3" height="14"/>
+            <rect x="12" y="11" width="14" height="3"/>
+            <rect x="23" y="5" width="3" height="14"/>
+          </g>
+          <rect x="9.4" y="9.4" width="4" height="4" fill="#43b047" stroke="#1c1c1c" stroke-width="1.2"/>
+          <rect x="19" y="16" width="4" height="4" fill="#fcd000" stroke="#1c1c1c" stroke-width="1.2"/>
+        </svg>
+      </div>
+      <div class="meta"><h3>迷宫生成</h3></div>
+    </a>
+
+    <a class="gcard" href="rhythm.html" style="--ck:#6c3fc4">
+      <div class="cover"><span class="no">05</span>
+        <svg class="art" viewBox="0 0 32 24" aria-hidden="true">
+          <g stroke="#1c1c1c" stroke-width="1.8">
+            <rect x="7" y="13" width="5" height="9" fill="#fdf7e4"/>
+            <rect x="14" y="7" width="5" height="15" fill="#fcd000"/>
+            <rect x="21" y="10" width="5" height="12" fill="#fdf7e4"/>
+          </g>
+          <g fill="#1c1c1c">
+            <circle cx="9.5" cy="8.5" r="2.4"/><rect x="11.2" y="8.5" width="1.4" height="6"/>
+            <circle cx="16.5" cy="5.5" r="2.4"/><rect x="18.2" y="5.5" width="1.4" height="4"/>
+          </g>
+        </svg>
+      </div>
+      <div class="meta"><h3>节奏画板</h3></div>
+    </a>
+
+    <a class="gcard" href="temp.html" style="--ck:#2aa7c9">
+      <div class="cover"><span class="no">06</span>
+        <svg class="art" viewBox="0 0 32 24" aria-hidden="true">
+          <rect x="14" y="3" width="6" height="13" fill="#fdf7e4" stroke="#1c1c1c" stroke-width="2"/>
+          <rect x="15.4" y="8" width="3.2" height="7" fill="#e52521"/>
+          <circle cx="17" cy="18" r="4.2" fill="#e52521" stroke="#1c1c1c" stroke-width="2"/>
+          <g stroke="#1c1c1c" stroke-width="1.4">
+            <line x1="21.5" y1="6.5" x2="24.5" y2="6.5"/><line x1="21.5" y1="10" x2="24.5" y2="10"/>
+            <line x1="21.5" y1="13.5" x2="23.5" y2="13.5"/>
+          </g>
+        </svg>
+      </div>
+      <div class="meta"><h3>38℃ 时滞</h3></div>
+    </a>
+
+    <a class="gcard" href="aim.html" style="--ck:#c0392b">
+      <div class="cover"><span class="no">07</span>
+        <svg class="art" viewBox="0 0 32 24" aria-hidden="true">
+          <circle cx="16" cy="12" r="8.5" fill="#fdf7e4" stroke="#1c1c1c" stroke-width="2"/>
+          <circle cx="16" cy="12" r="5.4" fill="#e52521" stroke="#1c1c1c" stroke-width="1.4"/>
+          <circle cx="16" cy="12" r="2" fill="#fdf7e4"/>
+        </svg>
+      </div>
+      <div class="meta"><h3>瞄准 / CPS</h3></div>
+    </a>
+
+    <a class="gcard" href="snake.html" style="--ck:#2d8a4e">
+      <div class="cover"><span class="no">08</span>
+        <svg class="art" viewBox="0 0 32 24" aria-hidden="true">
+          <g fill="#43b047" stroke="#1c1c1c" stroke-width="1.5">
+            <rect x="6" y="14" width="6" height="6"/><rect x="12" y="14" width="6" height="6"/>
+            <rect x="12" y="8" width="6" height="6"/><rect x="18" y="8" width="6" height="6"/>
+          </g>
+          <rect x="23" y="14" width="5" height="5" fill="#e52521" stroke="#1c1c1c" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="meta"><h3>贪吃蛇</h3></div>
+    </a>
+
+    <a class="gcard" href="reaction.html" style="--ck:#e08a00">
+      <div class="cover"><span class="no">09</span>
+        <svg class="art" viewBox="0 0 32 24" aria-hidden="true">
+          <path d="M18.6 2.5 L8.4 14.2 h5.2 l-1.8 7.3 10.2-11.7 h-5.2 z"
+                fill="#fcd000" stroke="#1c1c1c" stroke-width="2" stroke-linejoin="miter"/>
+        </svg>
+      </div>
+      <div class="meta"><h3>极速反应</h3></div>
+    </a>
+
+  </main>
+</div>
+</body>
+</html>

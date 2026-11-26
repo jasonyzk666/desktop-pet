@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+  <link rel="icon" type="image/svg+xml" href="/assets/brand.svg">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+<title>节奏画板 — Web Lab</title>
+<link rel="stylesheet" href="games.css">
+<style>
+:root{--c:#7b4bd6}
+.shell{max-width:700px}
+.ctrl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.bpm{display:flex;align-items:center;gap:10px;flex:1;min-width:200px}
+.bpm input[type=range]{flex:1;accent-color:var(--coin);height:28px}
+.bpm b{font-family:var(--mono);font-variant-numeric:tabular-nums;min-width:44px;text-align:right;
+  font-size:15px;font-weight:800;color:var(--coin);text-shadow:1px 1px 0 rgba(0,0,0,.35)}
+.grid{display:grid;gap:6px;padding:14px;background:var(--paper);
+  border:4px solid var(--ink);box-shadow:6px 6px 0 rgba(28,28,28,.9)}
+.row-line{display:grid;grid-template-columns:34px repeat(8,1fr);gap:6px;align-items:start}
+.row-label{font-family:var(--mono);font-size:11px;font-weight:800;color:var(--tx2);text-align:center}
+.cell{aspect-ratio:1/1;border:3px solid var(--ink);background:var(--paper-2);
+  cursor:pointer;position:relative;min-height:34px;padding:0;font-family:inherit}
+.cell:hover{background:var(--coin)}
+.cell.on{background:var(--coin)}
+.cell.on::after{content:"";position:absolute;inset:28%;background:var(--ink)}
+.cell.beat{background:#e3d3a7}
+.cell.beat.on{background:var(--coin)}
+.cell.playing{outline:3px solid var(--red);outline-offset:1px}
+/* 焦点环优先级高于播放高亮，避免播放时看不出焦点在哪 */
+.cell.playing:focus-visible{outline:3px dashed var(--ink);outline-offset:2px}
+/* 表头与 .grid 同款 padding/border，列才能真正对齐；首列留给行标签 */
+.head{display:grid;grid-template-columns:34px repeat(8,1fr);gap:6px;margin-bottom:6px;
+  padding:0 14px;border:4px solid transparent}
+.head span{font-family:var(--mono);font-size:11px;text-align:center;color:var(--tx2);font-weight:800}
+.msg{text-align:center;min-height:20px}
+@media (max-width:560px){
+  .grid,.head{gap:4px}
+  .row-line{grid-template-columns:26px repeat(8,1fr);gap:4px}
+  .head{grid-template-columns:26px repeat(8,1fr);gap:4px}
+}
+</style>
+</head>
+<body class="game">
+<div class="shell">
+  <header class="mast">
+    <a class="back" href="index.html" aria-label="返回游戏列表">←</a>
+    <div class="ti"><h1>节奏画板</h1><span class="sub">点亮网格 · 把视觉变成声音</span></div>
+    <div class="lvl" aria-hidden="true">WORLD 1-5</div>
+  </header>
+
+  <div class="ctrl">
+    <button class="btn primary" id="play">▶ 播放</button>
+    <button class="btn" id="clear">清空</button>
+    <div class="bpm"><span style="font-size:13px;font-weight:700;color:var(--tx2)">BPM</span>
+      <input type="range" id="bpm" min="60" max="180" value="110" aria-label="速度 BPM">
+      <b id="bpmv">110</b>
+    </div>
+  </div>
+
+  <div class="head" id="head"></div>
+  <div class="grid" id="grid"></div>
+
+  <div class="msg" id="msg" aria-live="polite">点格子放置音符，点「播放」循环演出。五声音阶，怎么排都好听。</div>
+  <p class="hint">音阶：C · D · E · G · A · C（五声音阶）。播放中可实时增删音符。</p>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var NOTES = [
+    {name:'C5', f:523.25},
+    {name:'A4', f:440.00},
+    {name:'G4', f:392.00},
+    {name:'E4', f:329.63},
+    {name:'D4', f:293.66},
+    {name:'C4', f:261.63}
+  ];
+  var STEPS = 8;
+  var gridEl=document.getElementById('grid'), headEl=document.getElementById('head');
+  var playBtn=document.getElementById('play'), clearBtn=document.getElementById('clear');
+  var bpmEl=document.getElementById('bpm'), bpmv=document.getElementById('bpmv');
+  var msgEl=document.getElementById('msg');
+
+  var cells=[];          // cells[row][col] -> element
+  var active=[];         // active[row][col] -> bool
+  var playing=false, curStep=-1, timer=null;
+  var audio=null;
+
+  // 表头：首列对齐行标签（留空），后 8 列标步号
+  var pad=document.createElement('span'); headEl.appendChild(pad);
+  for(var s=0;s<STEPS;s++){ var sp=document.createElement('span'); sp.textContent=(s+1); headEl.appendChild(sp); }
+
+  NOTES.forEach(function(note, r){
+    var line=document.createElement('div'); line.className='row-line';
+    var lab=document.createElement('div'); lab.className='row-label'; lab.textContent=note.name; line.appendChild(lab);
+    var rowCells=[]; var rowActive=[];
+    for(var c=0;c<STEPS;c++){
+      var cell=document.createElement('button');
+      cell.className='cell'+(c%4===0?' beat':'');
+      cell.type='button';
+      cell.setAttribute('aria-label', note.name+' 第'+(c+1)+'步');
+      (function(r,c){
+        cell.addEventListener('click', function(){
+          rowActive[c]=!rowActive[c];
+          cell.classList.toggle('on', rowActive[c]);
+          cell.setAttribute('aria-pressed', rowActive[c]?'true':'false');
+        });
+      })(r,c);
+      line.appendChild(cell); rowCells.push(cell); rowActive.push(false);
+    }
+    cells.push(rowCells); active.push(rowActive);
+    gridEl.appendChild(line);
+  });
+
+  function ensureAudio(){
+    if(!audio){ try{ audio = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ audio=null; } }
+    if(audio && audio.state==='suspended'){ audio.resume(); }
+  }
+
+  function tone(freq, when){
+    if(!audio) return;
+    var o=audio.createOscillator(), g=audio.createGain();
+    o.type='triangle'; o.frequency.value=freq;
+    var t=when;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.22, t+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+0.22);
+    o.connect(g); g.connect(audio.destination);
+    o.start(t); o.stop(t+0.24);
+  }
+
+  function stepDuration(){ return (60 / parseInt(bpmEl.value,10)) / 2; } // 八分音符
+
+  function tick(){
+    if(!playing) return;
+    curStep = (curStep+1) % STEPS;
+    // 高亮
+    for(var r=0;r<NOTES.length;r++){
+      for(var c=0;c<STEPS;c++){
+        cells[r][c].classList.toggle('playing', c===curStep);
+      }
+    }
+    // 发音
+    var now = audio ? audio.currentTime : 0;
+    for(var rr=0;rr<NOTES.length;rr++){
+      if(active[rr][curStep]) tone(NOTES[rr].f, now + 0.01);
+    }
+    timer = setTimeout(tick, stepDuration()*1000);
+  }
+
+  playBtn.addEventListener('click', function(){
+    ensureAudio();
+    if(playing){
+      playing=false; clearTimeout(timer); timer=null; curStep=-1;
+      playBtn.textContent='▶ 播放'; playBtn.classList.add('primary');
+      for(var r=0;r<NOTES.length;r++)for(var c=0;c<STEPS;c++) cells[r][c].classList.remove('playing');
+      msgEl.textContent='已停止。';
+    } else {
+      playing=true; curStep=-1;
+      playBtn.textContent='⏸ 停止'; playBtn.classList.remove('primary');
+      msgEl.textContent='演出中… 可实时增删音符。';
+      tick();
+    }
+  });
+
+  clearBtn.addEventListener('click', function(){
+    for(var r=0;r<NOTES.length;r++)for(var c=0;c<STEPS;c++){
+      active[r][c]=false; cells[r][c].classList.remove('on'); cells[r][c].setAttribute('aria-pressed','false');
+    }
+    msgEl.textContent='已清空。';
+  });
+
+  bpmEl.addEventListener('input', function(){ bpmv.textContent=bpmEl.value; });
+})();
+</script>
+</body>
+</html>

@@ -2,3 +2,11 @@
 /nailong     / 301
 /nailong/    / 301
 /nailong/*   / 301
+
+# 旧的两个独立游戏已并入 /games/ 聚合页，旧地址转过去避免死链
+/reaction     /games/ 301
+/reaction/    /games/ 301
+/reaction/*   /games/ 301
+/snake        /games/ 301
+/snake/       /games/ 301
+/snake/*      /games/ 301

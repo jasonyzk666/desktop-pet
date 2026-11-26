@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+  <link rel="icon" type="image/svg+xml" href="/assets/brand.svg">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+<title>38℃ 时滞挑战 — Web Lab</title>
+<link rel="stylesheet" href="games.css">
+<style>
+:root{--c:#2aa7c9}
+.shell{max-width:560px}
+.teapot{position:relative;margin:8px auto 0;width:100%;max-width:320px;aspect-ratio:1/1;
+  display:grid;place-items:center}
+.disc{width:82%;height:82%;border-radius:50%;display:grid;place-items:center;text-align:center;
+  border:5px solid var(--ink);box-shadow:7px 7px 0 rgba(28,28,28,.9);
+  transition:background-color .12s linear;position:relative;overflow:hidden}
+.disc::after{content:"";position:absolute;inset:8%;border-radius:50%;border:3px dashed rgba(28,28,28,.35)}
+.disc .word{margin:0;font-size:26px;font-weight:900;color:#fff;
+  text-shadow:2px 2px 0 var(--ink);letter-spacing:.06em;position:relative;z-index:1}
+.disc .ghost{font-size:12px;font-weight:700;color:#fff;text-shadow:1px 1px 0 var(--ink);
+  margin-top:6px;position:relative;z-index:1}
+.bar{height:18px;background:#8b5a2b;border:4px solid var(--ink);overflow:hidden;margin-top:22px;
+  box-shadow:4px 4px 0 rgba(28,28,28,.8)}
+.bar i{display:block;height:100%;width:0;background:var(--coin);border-right:3px solid var(--ink);transition:width .1s linear}
+.ctrl{display:flex;gap:10px;margin-top:18px}
+.heat{flex:1;height:64px;border:4px solid var(--ink);background:var(--qblock);color:var(--ink);
+  font-family:inherit;font-size:16px;font-weight:900;letter-spacing:.06em;cursor:pointer;
+  user-select:none;-webkit-user-select:none;touch-action:none;
+  box-shadow:5px 5px 0 var(--ink);display:flex;align-items:center;justify-content:center}
+.heat:active,.heat.on{transform:translate(5px,5px);box-shadow:none;background:var(--coin)}
+.heat:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
+.msg{text-align:center;min-height:20px}
+.big{font-size:15px;color:var(--tx2);text-align:center;line-height:1.7}
+@media (prefers-reduced-motion:reduce){.disc{transition:none!important}}
+</style>
+</head>
+<body class="game">
+<div class="shell">
+  <header class="mast">
+    <a class="back" href="index.html" aria-label="返回游戏列表">←</a>
+    <div class="ti"><h1>38℃ 时滞挑战</h1><span class="sub">看不到数字 · 靠颜色调水温</span></div>
+    <div class="lvl" aria-hidden="true">WORLD 1-6</div>
+  </header>
+
+  <div class="stage" style="padding:22px 22px 26px">
+    <div class="teapot">
+      <div class="disc" id="disc">
+        <div>
+          <div class="word" id="word">很冷</div>
+          <div class="ghost" id="ghost">按住加热</div>
+        </div>
+      </div>
+    </div>
+    <div class="bar"><i id="hold"></i></div>
+    <div class="ctrl">
+      <button class="heat" id="heat">按住加热</button>
+    </div>
+    <div class="msg" id="msg" aria-live="polite">把温度调到「刚好」，并稳住 30 秒。反馈有 0.4 秒延迟。</div>
+  </div>
+
+  <p class="hint">
+    规则：颜色偏蓝=太冷、偏绿=刚好、偏红=太烫。松手会自然降温，需要不断微调。
+    看不到任何数字，只能凭手感——这正是它好玩的地方。
+  </p>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var disc=document.getElementById('disc'), wordEl=document.getElementById('word');
+  var ghostEl=document.getElementById('ghost'), holdEl=document.getElementById('hold'), msgEl=document.getElementById('msg');
+  var heatBtn=document.getElementById('heat');
+
+  var TEMP_MIN=0, TEMP_MAX=80;
+  var target=38, tol=0.9;            // 目标区间
+  var trueTemp=20, displayTemp=20;
+  var DELAY=0.4;                     // 反馈延迟秒
+  var history=[];                    // [{t, v}]
+  var heating=false, heatPtr=false, heatKey=false, activePtrId=null;  // 指针/键盘两个独立来源
+  var running=false, won=false;
+  var holdTime=0;                    // 已稳住时长
+  function syncHeat(){ heating = heatPtr || heatKey; heatBtn.classList.toggle('on', heating); }
+  function releaseAll(){ heatPtr=false; heatKey=false; activePtrId=null; syncHeat(); }  // 失焦兜底
+  var lastFrame=0, raf=null;
+
+  function tempColor(t){
+    // 分段色带：冷=蓝(235→200) → 目标绿(130) → 热=红(0)
+    var hue;
+    if(t<=30){ hue = 235 - (t/30)*35; }
+    else if(t<=target){ hue = 200 - ((t-30)/(target-30))*70; }
+    else { hue = 130 - ((t-target)/(TEMP_MAX-target))*130; }
+    hue = Math.max(0, Math.min(235, hue));
+    var sat = 62 + Math.min(28, Math.abs(t-target)*1.5);
+    var light = 52;
+    return 'hsl('+hue.toFixed(0)+' '+sat.toFixed(0)+'% '+light+'%)';
+  }
+  function wordFor(t){
+    if(t<30) return ['很冷','再多加点热'];
+    if(t<36) return ['偏冷','快接近了'];
+    if(t<=40) return ['刚好','就保持这样'];
+    if(t<46) return ['偏热','稍微松一松'];
+    return ['很烫','赶紧降温'];
+  }
+
+  function loop(ts){
+    if(!running) return;
+    if(!lastFrame) lastFrame=ts;
+    var dt=Math.min((ts-lastFrame)/1000, 0.05);  // 夹住 dt，防后台恢复暴走
+    lastFrame=ts;
+
+    // 物理
+    if(heating) trueTemp += 11*dt;
+    else trueTemp -= 2.8*dt;
+    trueTemp = Math.max(TEMP_MIN, Math.min(TEMP_MAX, trueTemp));
+
+    // 时滞队列
+    history.push({t: ts/1000, v: trueTemp});
+    while(history.length>1 && ts/1000 - history[0].t > DELAY) history.shift();
+    displayTemp = history[0].v;
+
+    // 稳住判定
+    var inZone = Math.abs(displayTemp - target) <= tol;
+    if(inZone) holdTime += dt;
+    else holdTime = Math.max(0, holdTime - dt*1.6);
+
+    // 渲染
+    disc.style.backgroundColor = tempColor(displayTemp);
+    var w = wordFor(displayTemp);
+    wordEl.textContent = w[0]; ghostEl.textContent = w[1];
+    holdEl.style.width = Math.min(100, (holdTime/30*100))+'%';
+
+    if(holdTime >= 30 && !won){ win(); return; }
+    raf = requestAnimationFrame(loop);
+  }
+
+  function start(){
+    running=true; won=false; holdTime=0; lastFrame=0; history=[]; trueTemp=20; displayTemp=20;
+    releaseAll();  // 清掉上一局残留的按住状态，防止新局温度失控
+    msgEl.textContent='把温度调到「刚好」，并稳住 30 秒。反馈有 0.4 秒延迟。';
+    heatBtn.textContent='按住加热';
+    raf=requestAnimationFrame(loop);
+  }
+  function win(){
+    won=true; running=false;
+    releaseAll();  // 通关即停热，松手/残留按键都不会误触重开
+    if(raf) cancelAnimationFrame(raf);
+    msgEl.innerHTML='稳住 30 秒！你已经完全掌握了这个小火炉的手感。';
+    ghostEl.textContent='挑战成功';
+    heatBtn.textContent='再来一次';
+    // 不在这里重绑事件：bindHeat 幂等，onclick 统一判断 !running
+  }
+
+  function press(e){
+    if(e.pointerType==='mouse' && e.button!==0) return;
+    if(!running){ if(won) start(); return; }   // 通关后：新的一次按下即重开（松手的 click 不再参与）
+    if(activePtrId!==null) return;             // 已有一根手指在按，忽略其余
+    e.preventDefault();
+    activePtrId=e.pointerId; heatPtr=true; syncHeat();
+  }
+  function releasePtr(e){
+    if(e.pointerId!==activePtrId) return;      // 只认当前那根手指，多指互不打断
+    activePtrId=null; heatPtr=false; syncHeat();
+  }
+
+  var heatBound=false;
+  function bindHeat(){
+    if(heatBound) return;   // 幂等：通关重来不再叠加监听
+    heatBound=true;
+    heatBtn.addEventListener('pointerdown', press);
+    window.addEventListener('pointerup', releasePtr);
+    window.addEventListener('pointercancel', releasePtr);
+    heatBtn.addEventListener('keydown', function(e){
+      if(e.key!==' '&&e.key!=='Enter') return;
+      if(e.repeat) return;
+      e.preventDefault();                       // 一律阻止原生 click，重开完全由 keydown 决定
+      if(!running){ if(won) start(); return; }  // 通关后按键即重开
+      heatKey=true; syncHeat();
+    });
+    heatBtn.addEventListener('keyup', function(e){
+      if(e.key===' '||e.key==='Enter'){ heatKey=false; syncHeat(); }
+    });
+    // 失焦兜底：Alt+Tab / 切标签页后 heating 不会永久卡住
+    window.addEventListener('blur', releaseAll);
+    document.addEventListener('visibilitychange', function(){ if(document.hidden) releaseAll(); });
+  }
+  bindHeat();
+
+  // 初始显示
+  disc.style.backgroundColor = tempColor(20);
+  start();
+})();
+</script>
+</body>
+</html>

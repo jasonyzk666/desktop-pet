@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+  <link rel="icon" type="image/svg+xml" href="/assets/brand.svg">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+<title>2048 — Web Lab</title>
+<link rel="stylesheet" href="games.css">
+<style>
+:root{--c:#e8a200}
+.shell{max-width:560px}
+.board-wrap{position:relative;margin:0 auto;width:100%;max-width:430px;aspect-ratio:1/1}
+.board{position:absolute;inset:0;background:#8b5a2b;border:4px solid var(--ink);
+  box-shadow:6px 6px 0 rgba(28,28,28,.9);overflow:hidden;touch-action:none}
+.bg-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:var(--gap);padding:var(--pad)}
+.bg-cell{background:#6b421c;box-shadow:inset 0 0 0 2px #5a3616}
+.tile{position:absolute;display:grid;place-items:center;border:2px solid var(--ink);
+  font-family:var(--mono);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;
+  transition:transform .1s linear,opacity .1s linear;will-change:transform;
+  width:var(--cell);height:var(--cell);font-size:calc(var(--cell) * .38)}
+.tile.pop{animation:pop .14s linear}
+@keyframes pop{0%{transform:var(--tf) scale(.62)}70%{transform:var(--tf) scale(1.06)}100%{transform:var(--tf) scale(1)}}
+.v2{background:#eadcb4;color:#3b2c17}
+.v4{background:#e2c98c;color:#3b2c17}
+.v8{background:#f0a03c;color:#fff}
+.v16{background:#e8802c;color:#fff}
+.v32{background:#e05a2b;color:#fff}
+.v64{background:#d4341c;color:#fff}
+.v128{background:#fcd000;color:#3a2400;font-size:calc(var(--cell)*.32)}
+.v256{background:#f5b800;color:#3a2400;font-size:calc(var(--cell)*.32)}
+.v512{background:#e39400;color:#fff;font-size:calc(var(--cell)*.32)}
+.v1024{background:#a86f00;color:#fff;font-size:calc(var(--cell)*.26)}
+.v2048{background:#7a3009;color:#fcd000;font-size:calc(var(--cell)*.26)}
+.vbig{background:#1c1c1c;color:#fcd000;font-size:calc(var(--cell)*.24)}
+.msg{margin-top:14px;display:block;padding:7px 11px;background:rgba(253,247,228,.95);border-left:5px solid var(--coin);
+  text-align:center;font-size:12.5px;font-weight:700;color:#3f3020;min-height:20px}
+.row{justify-content:center;margin-top:16px}
+</style>
+</head>
+<body class="game">
+<div class="shell">
+  <header class="mast">
+    <a class="back" href="index.html" aria-label="返回游戏列表">←</a>
+    <div class="ti"><h1>2048</h1><span class="sub">滑动合并 · 凑出 2048</span></div>
+    <div class="lvl" aria-hidden="true">WORLD 1-1</div>
+  </header>
+
+  <div class="hud">
+    <div class="stat"><b id="score">0</b><span>得分</span></div>
+    <div class="stat"><b id="best">0</b><span>最高分</span></div>
+    <div class="stat"><b id="steps">0</b><span>步数</span></div>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board" id="board" aria-label="2048 游戏棋盘" role="application">
+      <div class="bg-grid" id="bgGrid"></div>
+    </div>
+    <div class="overlay" id="overlay" hidden>
+      <h2 id="ovTitle">准备好了吗</h2>
+      <p id="ovText">用方向键移动方块，相同的数字相撞会合并。</p>
+      <button class="btn primary" id="ovBtn">开始游戏</button>
+    </div>
+  </div>
+
+  <div class="msg" id="msg" aria-live="polite"></div>
+
+  <div class="row">
+    <button class="btn" id="restart">重新开始</button>
+    <button class="btn" id="undo">撤销一步</button>
+  </div>
+
+  <p class="hint">操作：<span class="kbd">←</span><span class="kbd">↑</span><span class="kbd">↓</span><span class="kbd">→</span> 或 <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span>；手机上直接滑动棋盘。</p>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var SIZE = 4, BEST_KEY = 'weblab2048best';
+  var boardEl = document.getElementById('board');
+  var bgGrid = document.getElementById('bgGrid');
+  var scoreEl = document.getElementById('score');
+  var bestEl = document.getElementById('best');
+  var stepsEl = document.getElementById('steps');
+  var msgEl = document.getElementById('msg');
+  var overlay = document.getElementById('overlay');
+  var ovTitle = document.getElementById('ovTitle');
+  var ovText = document.getElementById('ovText');
+  var ovBtn = document.getElementById('ovBtn');
+
+  var grid, score, steps, tiles, uid, prevState, running, won, best;
+
+  // ---- 让格子尺寸随容器变化 ----
+  function layout(){
+    var w = boardEl.clientWidth;
+    var pad = Math.round(w * 0.028);
+    var gap = Math.round(w * 0.028);
+    var cell = (w - pad * 2 - gap * (SIZE - 1)) / SIZE;
+    boardEl.style.setProperty('--pad', pad + 'px');
+    boardEl.style.setProperty('--gap', gap + 'px');
+    boardEl.style.setProperty('--cell', cell + 'px');
+    bgGrid.style.setProperty('--pad', pad + 'px');
+    bgGrid.style.setProperty('--gap', gap + 'px');
+    // 重排现有 tile
+    tiles.forEach(function(t){
+      t.el.style.setProperty('--cell', cell+'px');
+      place(t);
+    });
+  }
+  window.addEventListener('resize', function(){ layout(); });
+
+  for (var i=0;i<SIZE*SIZE;i++){ var d=document.createElement('div'); d.className='bg-cell'; bgGrid.appendChild(d); }
+
+  function num2cls(v){ return v<=2048 ? 'v'+v : 'vbig'; }
+  function place(t){
+    var w = boardEl.clientWidth;
+    var pad = parseFloat(boardEl.style.getPropertyValue('--pad'))||10;
+    var gap = parseFloat(boardEl.style.getPropertyValue('--gap'))||10;
+    var cell = parseFloat(boardEl.style.getPropertyValue('--cell'))||70;
+    var x = pad + t.c * (cell + gap);
+    var y = pad + t.r * (cell + gap);
+    var tf = 'translate('+x+'px,'+y+'px)';
+    t.el.style.transform = tf;
+    t.el.style.setProperty('--tf', tf);
+  }
+
+  function newTile(r,c,v){
+    var el = document.createElement('div');
+    el.className = 'tile ' + num2cls(v);
+    el.textContent = v;
+    el.setAttribute('aria-hidden','true');
+    boardEl.appendChild(el);
+    var t = { r:r, c:c, v:v, el:el, id:++uid };
+    tiles.push(t);
+    place(t);
+    grid[r][c] = t;
+    el.classList.add('pop');
+    return t;
+  }
+
+  function clearBoard(){
+    if(tiles){ tiles.forEach(function(t){ t.el.remove(); }); }
+    tiles = [];
+    grid = [];
+    for(var r=0;r<SIZE;r++){ grid.push(new Array(SIZE).fill(null)); }
+  }
+
+  function spawn(){
+    var empty=[];
+    for(var r=0;r<SIZE;r++)for(var c=0;c<SIZE;c++) if(!grid[r][c]) empty.push([r,c]);
+    if(!empty.length) return;
+    var p = empty[Math.floor(Math.random()*empty.length)];
+    newTile(p[0], p[1], Math.random()<0.9?2:4);
+  }
+
+  function updateHUD(){
+    scoreEl.textContent = score;
+    stepsEl.textContent = steps;
+    if(score > best){ best = score; try{localStorage.setItem(BEST_KEY, best);}catch(e){} }
+    bestEl.textContent = best;
+  }
+
+  function snapshot(){
+    prevState = {
+      grid: grid.map(function(row){ return row.map(function(t){ return t? {v:t.v,id:t.id}:null; }); }),
+      score: score, steps: steps
+    };
+  }
+  function restore(){
+    if(!prevState) return;
+    // 重建
+    tiles.forEach(function(t){ t.el.remove(); });
+    tiles = []; grid = [];
+    for(var r=0;r<SIZE;r++) grid.push(new Array(SIZE).fill(null));
+    prevState.grid.forEach(function(row,r){
+      row.forEach(function(cellv,c){
+        if(cellv){ var t={r:r,c:c,v:cellv.v,el:null,id:cellv.id};
+          var el=document.createElement('div'); el.className='tile '+num2cls(cellv.v); el.textContent=cellv.v; el.setAttribute('aria-hidden','true');
+          boardEl.appendChild(el); t.el=el; tiles.push(t); grid[r][c]=t; place(t);
+        }
+      });
+    });
+    score = prevState.score; steps = prevState.steps; prevState = null;
+    running = true; won=false; overlay.hidden = true; delete overlay.dataset.win;
+    updateHUD(); msgEl.textContent='已撤销一步';
+  }
+
+  // 返回是否发生移动
+  function move(dir){ // 0=上,1=右,2=下,3=左
+    var moved = false;
+    var merged = {};
+    var order = buildOrder(dir);
+    order.forEach(function(pos){
+      var r=pos[0], c=pos[1];
+      var t = grid[r][c];
+      if(!t) return;
+      var nr=r, nc=c;
+      // 沿方向走到最远空位
+      var step = dirStep(dir);
+      while(true){
+        var tr=nr+step[0], tc=nc+step[1];
+        if(tr<0||tr>=SIZE||tc<0||tc>=SIZE) break;
+        if(!grid[tr][tc]){ nr=tr; nc=tc; }
+        else {
+          var other = grid[tr][tc];
+          if(other.v === t.v && !merged[other.id]){
+            // 合并
+            grid[r][c] = null;
+            nr=tr; nc=tc;
+            other.v *= 2; other.el.textContent = other.v;
+            other.el.className = 'tile '+num2cls(other.v);
+            other.el.classList.add('pop');
+            t.el.remove();
+            tiles = tiles.filter(function(x){return x!==t;});
+            score += other.v;
+            if(other.v === 2048 && !won){ won = true; showWin(); }
+            merged[other.id] = true;
+            moved = true;
+            return;
+          }
+          break;
+        }
+      }
+      if(nr!==r || nc!==c){
+        grid[r][c] = null; grid[nr][nc] = t;
+        t.r=nr; t.c=nc; place(t);
+        moved = true;
+      }
+    });
+    if(moved){
+      steps++;
+      spawn();
+      updateHUD();
+      // 合成 2048 已弹胜利遮罩，别用 game over 覆盖它
+      if(!won && !canMove()) showOver();
+    }
+    return moved;
+  }
+
+  function dirStep(dir){
+    return [[-1,0],[0,1],[1,0],[0,-1]][dir];
+  }
+  // 按移动方向生成遍历顺序（先处理最靠目标边的）
+  function buildOrder(dir){
+    var rows=[], cols=[];
+    for(var i=0;i<SIZE;i++){ rows.push(i); cols.push(i); }
+    if(dir===0) rows = rows.slice();                     // 上：从上往下（顶部先定）
+    if(dir===2) rows = rows.slice().reverse();           // 下：从下往上
+    if(dir===3) cols = cols.slice();                     // 左：从左往右
+    if(dir===1) cols = cols.slice().reverse();           // 右：从右往左
+    var out=[];
+    rows.forEach(function(r){ cols.forEach(function(c){ out.push([r,c]); }); });
+    return out;
+  }
+
+  function canMove(){
+    for(var r=0;r<SIZE;r++)for(var c=0;c<SIZE;c++){
+      var t=grid[r][c];
+      if(!t) return true;
+      var right = c+1<SIZE ? grid[r][c+1] : null;
+      var down  = r+1<SIZE ? grid[r+1][c] : null;
+      if(right && right.v===t.v) return true;
+      if(down  && down.v===t.v)  return true;
+    }
+    return false;
+  }
+
+  function showOver(){
+    running = false;
+    ovTitle.textContent = '游戏结束';
+    ovText.textContent = '得分 ' + score + '，步数 ' + steps + '。再来一局？';
+    ovBtn.textContent = '再玩一次';
+    overlay.hidden = false;
+    ovBtn.focus();
+  }
+  function showWin(){
+    running = false;   // 遮罩期间冻结棋盘，防止键盘/滑动在遮罩下偷跑
+    ovTitle.textContent = '达成 2048！';
+    ovText.textContent = '太强了！还能继续挑战更高分数。';
+    ovBtn.textContent = '继续';
+    overlay.hidden = false;
+    ovBtn.focus();
+    overlay.dataset.win = '1';
+  }
+
+  function start(){
+    clearBoard(); uid=0; score=0; steps=0; prevState=null; running=true; won=false;
+    overlay.hidden = true; delete overlay.dataset.win;
+    msgEl.textContent = '';
+    updateHUD();
+    spawn(); spawn();
+    layout();
+  }
+
+  ovBtn.addEventListener('click', function(){
+    if(overlay.dataset.win === '1'){
+      // 合成 2048 时棋盘可能刚好锁死：此时"继续"会进入无法移动的死局，改为重开
+      if(!canMove()){ start(); msgEl.textContent='棋盘已满，已开启新一局'; return; }
+      overlay.hidden = true; running = true; won = false; delete overlay.dataset.win; msgEl.textContent='继续加油！';
+    }
+    else start();
+  });
+  document.getElementById('restart').addEventListener('click', start);
+  document.getElementById('undo').addEventListener('click', function(){
+    if(!prevState){ msgEl.textContent='没有可撤销的步骤'; return; }
+    restore();
+  });
+
+  function handle(dir){
+    if(!running) return;
+    snapshot();       // 先存，再移动（撤销）
+    var ok = move(dir);
+    if(!ok) { prevState = null; }
+  }
+
+  window.addEventListener('keydown', function(e){
+    var k = e.key.toLowerCase();
+    // 组合键交给浏览器：Ctrl+W/A/S/D 等不该被当成方向，只有 Ctrl+Z 是撤销
+    if(k==='z' && (e.ctrlKey||e.metaKey) && !e.altKey){ e.preventDefault(); if(prevState) restore(); return; }
+    if(e.ctrlKey||e.metaKey||e.altKey) return;
+    var map = {arrowup:0, w:0, arrowright:1, d:1, arrowdown:2, s:2, arrowleft:3, a:3};
+    if(k in map){ e.preventDefault(); handle(map[k]); }
+  });
+
+  // 指针滑动：鼠标拖拽 + 触屏滑动统一（Pointer Events）。按 pointerId 区分，多指互不串扰
+  var sx=0, sy=0, activeId=null;
+  boardEl.addEventListener('pointerdown', function(e){
+    if(e.pointerType==='mouse' && e.button!==0) return;  // 只认主键
+    if(activeId!==null) return;                          // 已有一根手指在追踪，忽略后续手指
+    activeId=e.pointerId; sx=e.clientX; sy=e.clientY;
+    try{ boardEl.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  boardEl.addEventListener('pointerup', function(e){
+    if(e.pointerId!==activeId) return; activeId=null;
+    var dx=e.clientX-sx, dy=e.clientY-sy;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<24) return;
+    if(Math.abs(dx)>Math.abs(dy)) handle(dx>0?1:3);
+    else handle(dy>0?2:0);
+  });
+  boardEl.addEventListener('pointercancel', function(e){ if(e.pointerId===activeId) activeId=null; });
+
+  // 初始化
+  try{ best = parseInt(localStorage.getItem(BEST_KEY)||'0',10)||0; }catch(e){ best=0; }
+  bestEl.textContent = best;
+  start();
+})();
+</script>
+</body>
+</html>

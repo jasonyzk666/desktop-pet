@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+  <link rel="icon" type="image/svg+xml" href="/assets/brand.svg">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+<title>迷宫生成 — Web Lab</title>
+<link rel="stylesheet" href="games.css">
+<style>
+:root{--c:#1a9e3e}
+.shell{max-width:600px}
+.canvas-wrap{position:relative;margin:0 auto;width:100%;max-width:460px;aspect-ratio:1/1;
+  overflow:hidden;border:4px solid var(--ink);background:var(--paper);
+  box-shadow:6px 6px 0 rgba(28,28,28,.9)}
+#maze{display:block;width:100%;height:100%;touch-action:none}
+.picker{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;justify-content:center}
+.msg{text-align:center;min-height:20px}
+</style>
+</head>
+<body class="game">
+<div class="shell">
+  <header class="mast">
+    <a class="back" href="index.html" aria-label="返回游戏列表">←</a>
+    <div class="ti"><h1>迷宫生成</h1><span class="sub">走到终点 · 可看解法</span></div>
+    <div class="lvl" aria-hidden="true">WORLD 1-4</div>
+  </header>
+
+  <div class="hud">
+    <div class="stat"><b id="steps">0</b><span>步数</span></div>
+    <div class="stat"><b id="time">0.0s</b><span>用时</span></div>
+    <div class="stat"><b id="size">中</b><span>尺寸</span></div>
+  </div>
+
+  <div class="picker" id="picker">
+    <button class="pill" data-n="8">小 8×8</button>
+    <button class="pill on" data-n="12">中 12×12</button>
+    <button class="pill" data-n="16">大 16×16</button>
+  </div>
+
+  <div class="canvas-wrap"><canvas id="maze" aria-label="迷宫棋盘"></canvas></div>
+
+  <div class="pad" role="group" aria-label="方向控制">
+    <button class="up" data-d="0" aria-label="向上">↑</button>
+    <button data-d="3" aria-label="向左">←</button><button data-d="2" aria-label="向下">↓</button><button data-d="1" aria-label="向右">→</button>
+  </div>
+
+  <div class="msg" id="msg" aria-live="polite">用方向键或下方按钮移动，从左上扬帆到右下终点。</div>
+
+  <div class="row">
+    <button class="btn" id="hintBtn">显示解法</button>
+    <button class="btn primary" id="newBtn">新迷宫</button>
+  </div>
+  <p class="hint">也可以直接在迷宫上滑动手指移动。青色路线是 BFS 求出的最短路。</p>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var canvas = document.getElementById('maze');
+  var ctx = canvas.getContext('2d');
+  var stepsEl=document.getElementById('steps'), timeEl=document.getElementById('time'), sizeEl=document.getElementById('size'), msgEl=document.getElementById('msg');
+
+  var N=12;               // 逻辑格数
+  var G;                  // 0=墙 1=路；尺寸 (2N+1)^2
+  var px=1, py=1;         // 玩家坐标（奇数为路径）
+  var goal;               // 终点
+  var steps=0, started=false, startTime=0, timer=null, solved=false, done=false;
+  var solution=[];        // 解法路径
+
+  function idx(x,y){ return y*(2*N+1)+x; }
+  function inb(x,y){ return x>=0&&y>=0&&x<2*N+1&&y<2*N+1; }
+
+  function generate(){
+    var W=2*N+1;
+    G = new Uint8Array(W*W); // 全 0
+    var stack=[[1,1]];
+    G[idx(1,1)]=1;
+    var dirs=[[0,-2],[2,0],[0,2],[-2,0]];
+    while(stack.length){
+      var cur=stack[stack.length-1];
+      var cx=cur[0], cy=cur[1];
+      var opts=[];
+      for(var i=0;i<4;i++){
+        var nx=cx+dirs[i][0], ny=cy+dirs[i][1];
+        if(nx>0&&ny>0&&nx<W-1&&ny<W-1 && G[idx(nx,ny)]===0) opts.push([nx,ny,cx+dirs[i][0]/2,cy+dirs[i][1]/2]);
+      }
+      if(opts.length){
+        var o=opts[Math.floor(Math.random()*opts.length)];
+        G[idx(o[2],o[3])]=1;   // 打通中间墙
+        G[idx(o[0],o[1])]=1;
+        stack.push([o[0],o[1]]);
+      } else stack.pop();
+    }
+    goal=[2*N-1, 2*N-1];
+    G[idx(goal[0],goal[1])]=1;
+  }
+
+  // BFS 最短路
+  function bfs(){
+    var W=2*N+1;
+    var prev=new Int32Array(W*W).fill(-1);
+    var q=[[px,py]];
+    prev[idx(px,py)] = idx(px,py);
+    var found=false;
+    while(q.length){
+      var c=q.shift();
+      if(c[0]===goal[0]&&c[1]===goal[1]){ found=true; break; }
+      var nb=[[c[0]+1,c[1]],[c[0]-1,c[1]],[c[0],c[1]+1],[c[0],c[1]-1]];
+      for(var i=0;i<4;i++){
+        var nx=nb[i][0], ny=nb[i][1];
+        if(inb(nx,ny) && G[idx(nx,ny)]===1 && prev[idx(nx,ny)]===-1){
+          prev[idx(nx,ny)] = idx(c[0],c[1]);
+          q.push([nx,ny]);
+        }
+      }
+    }
+    if(!found) return [];
+    var path=[]; var cur=idx(goal[0],goal[1]);
+    while(cur!==idx(px,py)){
+      var cy=Math.floor(cur/W), cx=cur%W;
+      path.push([cx,cy]);
+      cur=prev[cur];
+    }
+    path.push([px,py]);
+    return path.reverse();
+  }
+
+  function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+  function resize(){
+    var dpr=Math.min(window.devicePixelRatio||1,2);
+    var rect=canvas.getBoundingClientRect();
+    canvas.width=Math.round(rect.width*dpr);
+    canvas.height=Math.round(rect.height*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    draw(rect.width, rect.height);
+  }
+
+  function draw(w,h){
+    if(!G) return;
+    var W=2*N+1;
+    var cell=Math.min(w,h)/W;
+    var ox=(w-cell*W)/2, oy=(h-cell*W)/2;
+    ctx.clearRect(0,0,w,h);
+    // 通路：米色底；墙：像素砖 + 暗缝
+    ctx.fillStyle='#fdf7e4'; ctx.fillRect(0,0,w,h);
+    for(var y=0;y<W;y++)for(var x=0;x<W;x++){
+      if(G[idx(x,y)]===1) continue;
+      var bx=ox+x*cell, by=oy+y*cell;
+      ctx.fillStyle='#c84c0c'; ctx.fillRect(bx,by,cell+.6,cell+.6);
+      // 只留一条细砖缝，避免密集网格把路淹掉
+      ctx.fillStyle='rgba(122,48,9,.5)';
+      ctx.fillRect(bx,by+cell-Math.max(1,cell*.08),cell,Math.max(1,cell*.08));
+    }
+    // 解法：青色像素点路线
+    if(solved && solution.length){
+      ctx.fillStyle='rgba(42,167,201,.85)';
+      solution.forEach(function(p){
+        ctx.fillRect(ox+p[0]*cell+cell*.3, oy+p[1]*cell+cell*.3, cell*.4, cell*.4);
+      });
+    }
+    // 终点金币
+    var gx=ox+goal[0]*cell+cell/2, gy=oy+goal[1]*cell+cell/2;
+    var gs=cell*.88;
+    ctx.fillStyle='#fcd000'; ctx.fillRect(gx-gs/2,gy-gs/2,gs,gs);
+    ctx.strokeStyle='#1c1c1c'; ctx.lineWidth=Math.max(1.2,cell*.11);
+    ctx.strokeRect(gx-gs/2,gy-gs/2,gs,gs);
+    ctx.fillStyle='#a86f00'; ctx.fillRect(gx-cell*.08,gy-gs/2+cell*.1,cell*.16,gs-cell*.2);
+    // 玩家：像素小人（红帽 / 脸 / 蓝衣），放大到接近满格
+    var px0=ox+px*cell+cell*.07, py0=oy+py*cell+cell*.04, s=cell*.86;
+    ctx.fillStyle='#e52521'; ctx.fillRect(px0,py0,s,s*.3);
+    ctx.fillStyle='#f2c8a0'; ctx.fillRect(px0+s*.12,py0+s*.3,s*.76,s*.28);
+    ctx.fillStyle='#3b6fd6'; ctx.fillRect(px0,py0+s*.58,s,s*.42);
+    ctx.strokeStyle='#1c1c1c'; ctx.lineWidth=Math.max(1.2,cell*.1);
+    ctx.strokeRect(px0,py0,s,s);
+    ctx.fillStyle='#1c1c1c';
+    var eye=Math.max(1,cell*.1);
+    ctx.fillRect(px0+s*.2,py0+s*.36,eye,eye);
+    ctx.fillRect(px0+s*.68,py0+s*.36,eye,eye);
+  }
+
+  function move(d){
+    if(done) return;
+    var nb=[[0,-1],[1,0],[0,1],[-1,0]][d];
+    var nx=px+nb[0], ny=py+nb[1];
+    if(!inb(nx,ny) || G[idx(nx,ny)]!==1) return;
+    startTimer();
+    px=nx; py=ny; steps++; stepsEl.textContent=steps;
+    solved=false; solution=[];
+    var rect=canvas.getBoundingClientRect(); draw(rect.width, rect.height);
+    if(px===goal[0]&&py===goal[1]) win();
+  }
+
+  function startTimer(){ if(started) return; started=true; startTime=Date.now();
+    timer=setInterval(function(){ timeEl.textContent=((Date.now()-startTime)/1000).toFixed(1)+'s'; },100); }
+  function win(){
+    done=true; if(timer){clearInterval(timer);timer=null;}
+    msgEl.innerHTML='到达终点！走了 <b>'+steps+'</b> 步，用时 <b>'+((Date.now()-startTime)/1000).toFixed(1)+'s</b>。';
+  }
+
+  function newMaze(){
+    if(timer){clearInterval(timer);timer=null;}
+    generate();
+    px=1;py=1;steps=0;started=false;done=false;solved=false;solution=[];
+    stepsEl.textContent='0'; timeEl.textContent='0.0s';
+    msgEl.textContent='用方向键或下方按钮移动，从左上扬帆到右下终点。';
+    resize();
+  }
+
+  document.querySelectorAll('.pill').forEach(function(p){
+    p.addEventListener('click', function(){
+      document.querySelectorAll('.pill').forEach(function(x){x.classList.remove('on')});
+      p.classList.add('on');
+      N=parseInt(p.dataset.n,10);
+      sizeEl.textContent = N<=8?'小':N<=12?'中':'大';
+      newMaze();
+    });
+  });
+
+  document.querySelectorAll('.pad button').forEach(function(b){
+    b.addEventListener('click', function(){ move(parseInt(b.dataset.d,10)); });
+  });
+
+  window.addEventListener('keydown', function(e){
+    if(e.ctrlKey||e.metaKey||e.altKey) return;  // 组合键交给浏览器
+    var map={arrowup:0,arrowright:1,arrowdown:2,arrowleft:3,w:0,d:1,s:2,a:3};
+    var k=e.key.toLowerCase();
+    if(k in map){ e.preventDefault(); move(map[k]); }
+  });
+
+  // 指针滑动：鼠标拖拽 + 触屏滑动统一，按 pointerId 区分多指
+  var sx=0,sy=0,activeId=null;
+  canvas.addEventListener('pointerdown',function(e){
+    if(e.pointerType==='mouse' && e.button!==0) return;
+    if(activeId!==null) return;
+    activeId=e.pointerId; sx=e.clientX; sy=e.clientY;
+    try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  canvas.addEventListener('pointerup',function(e){
+    if(e.pointerId!==activeId) return; activeId=null;
+    var dx=e.clientX-sx, dy=e.clientY-sy;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<24) return;
+    if(Math.abs(dx)>Math.abs(dy)) move(dx>0?1:3); else move(dy>0?2:0);
+  });
+  canvas.addEventListener('pointercancel',function(e){ if(e.pointerId===activeId) activeId=null; });
+
+  document.getElementById('hintBtn').addEventListener('click', function(){
+    if(done) return;   // 已通关：别用"共 0 步"覆盖成绩
+    solution=bfs(); solved=true;
+    var rect=canvas.getBoundingClientRect(); draw(rect.width,rect.height);
+    msgEl.textContent = solution.length? '这是最短路线，共 '+ (solution.length-1) +' 步。' : '暂时找不到路径。';
+  });
+  document.getElementById('newBtn').addEventListener('click', newMaze);
+
+  newMaze();
+  window.addEventListener('resize', resize);
+  // 系统主题变化重绘
+  if(window.matchMedia){ window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change', function(){ var r=canvas.getBoundingClientRect(); draw(r.width,r.height); }); }
+})();
+</script>
+</body>
+</html>

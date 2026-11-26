@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+  <link rel="icon" type="image/svg+xml" href="/assets/brand.svg">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+<title>贪吃蛇 — Web Lab</title>
+<link rel="stylesheet" href="games.css">
+<style>
+:root{--c:#1a9e3e}
+.shell{max-width:600px}
+.wrap{position:relative;margin:0 auto;width:100%;max-width:460px;aspect-ratio:1/1;
+  overflow:hidden;border:4px solid var(--ink);background:var(--paper);
+  box-shadow:6px 6px 0 rgba(28,28,28,.9);touch-action:none}
+#snake{display:block;width:100%;height:100%}
+.row{justify-content:center;margin-top:16px}
+.msg{text-align:center;min-height:20px}
+</style>
+</head>
+<body class="game">
+<div class="shell">
+  <header class="mast">
+    <a class="back" href="index.html" aria-label="返回游戏列表">←</a>
+    <div class="ti"><h1>贪吃蛇</h1><span class="sub">经典街机 · 越吃越快</span></div>
+    <div class="lvl" aria-hidden="true">WORLD 1-8</div>
+  </header>
+
+  <div class="hud">
+    <div class="stat"><b id="score">0</b><span>得分</span></div>
+    <div class="stat"><b id="best">0</b><span>最高分</span></div>
+    <div class="stat"><b id="len">3</b><span>长度</span></div>
+  </div>
+
+  <div class="wrap">
+    <canvas id="snake" aria-label="贪吃蛇棋盘"></canvas>
+    <div class="overlay" id="overlay">
+      <h2>准备好了吗</h2>
+      <p>方向键 / WASD 控制；吃掉果实变长，别撞墙也别撞到自己。</p>
+      <button class="btn primary" id="startBtn">开始游戏</button>
+    </div>
+  </div>
+
+  <div class="pad" role="group" aria-label="方向控制">
+    <button class="up" data-d="0" aria-label="向上">↑</button>
+    <button data-d="3" aria-label="向左">←</button><button data-d="2" aria-label="向下">↓</button><button data-d="1" aria-label="向右">→</button>
+  </div>
+
+  <div class="msg" id="msg" aria-live="polite"></div>
+  <div class="row"><button class="btn" id="pauseBtn" disabled>暂停</button></div>
+  <p class="hint">也可在棋盘上滑动。空格 / P 暂停。</p>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var canvas=document.getElementById('snake'), ctx=canvas.getContext('2d');
+  var scoreEl=document.getElementById('score'), bestEl=document.getElementById('best'), lenEl=document.getElementById('len');
+  var overlay=document.getElementById('overlay'), startBtn=document.getElementById('startBtn'), pauseBtn=document.getElementById('pauseBtn'), msgEl=document.getElementById('msg');
+
+  var N=20, CELL=1;
+  var snake, dir, nextDirs, food, score, best=0, running=false, paused=false, timer=null, speed=140;
+  var BEST_KEY='weblabsnakebest';
+  try{ best=parseInt(localStorage.getItem(BEST_KEY)||'0',10)||0; }catch(e){ best=0; }
+  bestEl.textContent=best;
+
+  function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+  function resize(){
+    var dpr=Math.min(window.devicePixelRatio||1,2);
+    var r=canvas.getBoundingClientRect();
+    canvas.width=Math.round(r.width*dpr); canvas.height=Math.round(r.height*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    CELL=r.width/N;
+    draw();
+  }
+
+  function reset(){
+    snake=[[10,10],[9,10],[8,10]];
+    dir=[1,0]; nextDirs=[];
+    score=0; speed=140;
+    placeFood();
+    updateHUD();
+  }
+  function placeFood(){
+    var empty=[];
+    for(var y=0;y<N;y++)for(var x=0;x<N;x++){
+      var on=false;
+      for(var i=0;i<snake.length;i++) if(snake[i][0]===x&&snake[i][1]===y){on=true;break;}
+      if(!on) empty.push([x,y]);
+    }
+    if(!empty.length){ win(); return; }   // 满盘：无处放食物＝通关，别把食物塞进蛇身造成死局
+    food = empty[Math.floor(Math.random()*empty.length)];
+  }
+  function win(){
+    running=false; if(timer){clearInterval(timer);timer=null;}
+    overlay.hidden=false;
+    overlay.querySelector('h2').textContent='通关！';
+    overlay.querySelector('p').innerHTML='蛇占满了整个棋盘，得分 <b>'+score+'</b>。太强了！';
+    startBtn.textContent='再玩一次';
+    pauseBtn.disabled=true;
+    startBtn.focus();
+  }
+  function updateHUD(){
+    scoreEl.textContent=score; lenEl.textContent=snake.length;
+    if(score>best){ best=score; try{localStorage.setItem(BEST_KEY,best);}catch(e){} }
+    bestEl.textContent=best;
+  }
+
+  function draw(){
+    if(!snake) return;
+    var w=canvas.clientWidth, h=canvas.clientHeight;
+    ctx.clearRect(0,0,w,h);
+    // 棋盘：深浅交错的像素格
+    ctx.fillStyle='#fdf7e4'; ctx.fillRect(0,0,w,h);
+    for(var gy=0;gy<N;gy++)for(var gx=0;gx<N;gx++){
+      if((gx+gy)%2===0){ ctx.fillStyle='#f2e6c6'; ctx.fillRect(gx*CELL,gy*CELL,CELL+.5,CELL+.5); }
+    }
+    // 食物：金币
+    var fx=food[0]*CELL, fy=food[1]*CELL;
+    ctx.fillStyle='#fcd000'; ctx.fillRect(fx+CELL*.16,fy+CELL*.16,CELL*.68,CELL*.68);
+    ctx.strokeStyle='#1c1c1c'; ctx.lineWidth=Math.max(1,CELL*.09);
+    ctx.strokeRect(fx+CELL*.16,fy+CELL*.16,CELL*.68,CELL*.68);
+    ctx.fillStyle='#a86f00'; ctx.fillRect(fx+CELL*.44,fy+CELL*.22,CELL*.12,CELL*.56);
+    // 蛇：像素方块 + 黑描边；红头带两只眼
+    for(var s=snake.length-1;s>=0;s--){
+      var p=snake[s];
+      var head = s===0;
+      var x=p[0]*CELL+CELL*.08, y=p[1]*CELL+CELL*.08, z=CELL*.84;
+      ctx.fillStyle = head ? '#e52521' : '#43b047';
+      ctx.globalAlpha = head?1: (0.65 + 0.35*(1 - s/snake.length));
+      ctx.fillRect(x,y,z,z);
+      ctx.strokeStyle='#1c1c1c'; ctx.lineWidth=Math.max(1,CELL*.09);
+      ctx.strokeRect(x,y,z,z);
+      if(head){
+        ctx.fillStyle='#1c1c1c';
+        var eye=Math.max(1,CELL*.1);
+        ctx.fillRect(x+z*.18,y+z*.22,eye,eye);
+        ctx.fillRect(x+z*.62,y+z*.22,eye,eye);
+      }
+    }
+    ctx.globalAlpha=1;
+  }
+
+  function step(){
+    if(!running||paused) return;
+    // 消费方向
+    while(nextDirs.length){
+      var nd=nextDirs.shift();
+      if(nd[0]===-dir[0] && nd[1]===-dir[1]) continue; // 禁止反向
+      dir=nd; break;
+    }
+    var head=snake[0];
+    var nx=head[0]+dir[0], ny=head[1]+dir[1];
+    // 撞墙
+    if(nx<0||ny<0||nx>=N||ny>=N){ return over(); }
+    // 撞自己（尾巴即将移动，所以排除最后一节）
+    for(var i=0;i<snake.length-1;i++){ if(snake[i][0]===nx&&snake[i][1]===ny) return over(); }
+    snake.unshift([nx,ny]);
+    if(nx===food[0]&&ny===food[1]){
+      score+=10; updateHUD(); placeFood();
+      // 加速
+      var newSpeed=Math.max(75, 140 - Math.floor(snake.length/3)*6);
+      if(newSpeed!==speed){ speed=newSpeed; restartTimer(); }
+    } else {
+      snake.pop();
+    }
+    draw();
+  }
+
+  function restartTimer(){
+    if(timer) clearInterval(timer);
+    if(running&&!paused) timer=setInterval(step, speed);
+  }
+
+  function start(){
+    reset(); running=true; paused=false; overlay.hidden=true;
+    pauseBtn.disabled=false; pauseBtn.textContent='暂停';
+    msgEl.textContent='';
+    resize(); restartTimer();
+  }
+  function over(){
+    running=false; if(timer){clearInterval(timer);timer=null;}
+    overlay.hidden=false;
+    overlay.querySelector('h2').textContent='游戏结束';
+    overlay.querySelector('p').innerHTML='得分 <b>'+score+'</b>，长度 <b>'+snake.length+'</b>。再来一局？';
+    startBtn.textContent='再玩一次';
+    pauseBtn.disabled=true;
+    startBtn.focus();
+  }
+  function togglePause(){
+    if(!running) return;
+    paused=!paused;
+    pauseBtn.textContent = paused?'继续':'暂停';
+    if(paused){ if(timer){clearInterval(timer);timer=null;} msgEl.textContent='已暂停'; }
+    else { msgEl.textContent=''; restartTimer(); }
+  }
+
+  startBtn.addEventListener('click', start);
+  pauseBtn.addEventListener('click', togglePause);
+
+  var MAP={arrowup:[0,-1],arrowdown:[0,1],arrowleft:[-1,0],arrowright:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
+  window.addEventListener('keydown', function(e){
+    if(e.ctrlKey||e.metaKey||e.altKey) return;  // 组合键交给浏览器
+    if(e.repeat) return;                        // 长按自动重复不重复处理
+    var k=e.key.toLowerCase();
+    if(k in MAP){
+      e.preventDefault();
+      if(running && !paused && nextDirs.length<2) nextDirs.push(MAP[k]);
+    }
+    else if(k===' '||k==='p'){
+      // 焦点在暂停按钮上时，空格由按钮原生 click 处理，别在这里重复 toggle
+      if(document.activeElement===pauseBtn && k===' ') return;
+      e.preventDefault(); togglePause();
+    }
+  });
+  document.querySelectorAll('.pad button').forEach(function(b){
+    b.addEventListener('click', function(){ if(running && !paused && nextDirs.length<2) nextDirs.push([[0,-1],[1,0],[0,1],[-1,0]][parseInt(b.dataset.d,10)]); });
+  });
+
+  // 指针滑动：鼠标拖拽 + 触屏滑动统一，按 pointerId 区分多指
+  var sx=0,sy=0,activeId=null;
+  canvas.addEventListener('pointerdown',function(e){
+    if(e.pointerType==='mouse' && e.button!==0) return;
+    if(activeId!==null) return;
+    activeId=e.pointerId; sx=e.clientX; sy=e.clientY;
+    try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  canvas.addEventListener('pointerup',function(e){
+    if(e.pointerId!==activeId) return; activeId=null;
+    if(!running||paused) return;
+    var dx=e.clientX-sx, dy=e.clientY-sy;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<24) return;
+    var d = Math.abs(dx)>Math.abs(dy) ? (dx>0?[1,0]:[-1,0]) : (dy>0?[0,1]:[0,-1]);
+    if(nextDirs.length<2) nextDirs.push(d);
+  });
+  canvas.addEventListener('pointercancel',function(e){ if(e.pointerId===activeId) activeId=null; });
+
+  reset(); resize();
+  window.addEventListener('resize', resize);
+})();
+</script>
+</body>
+</html>
