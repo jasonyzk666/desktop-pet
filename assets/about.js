@@ -9,7 +9,7 @@
 (function(){
   'use strict';
   /* ============ 配置：部署服务器后把这里改成 http://<公网IP>:8787 ============ */
-  var FILE_DROP = 'http://REPLACE-WITH-YOUR-SERVER-IP:8787';
+  var FILE_DROP = 'http://27.185.229.37:8787';
   var READY = FILE_DROP.indexOf('REPLACE-WITH') === -1;
   /* ======================================================================== */
 
